@@ -158,3 +158,97 @@ def validate_listing(raw: RawListing) -> RawListing | None:
     raw.name = " ".join(raw.name.split())
     return raw
 
+
+# ---------- Playwright: capture the page's own JSON instead of parsing HTML ----------
+
+
+def find_product_dicts(payload, name_keys: tuple[str, ...], price_keys: tuple[str, ...]) -> list[dict]:
+    """Walk any JSON shape and return every dict that has a name field and a price field.
+
+    Search pages nest products deep inside layout widgets, and the nesting changes often.
+    Looking for "dicts with a name and a price" survives most of those changes.
+    """
+    found, stack = [], [payload]
+    while stack:
+        node = stack.pop()
+        if isinstance(node, dict):
+            if any(k in node for k in name_keys) and any(k in node for k in price_keys):
+                found.append(node)
+            stack.extend(node.values())
+        elif isinstance(node, list):
+            stack.extend(node)
+    return found
+
+
+class PlaywrightJsonAdapter(BaseAdapter):
+    """Opens a platform's public search page in a real (headless) browser and listens to the
+    JSON responses the page itself requests (page.on("response")). That JSON is parsed into
+    RawListing objects.
+
+    Compliance rules (never relaxed):
+    - robots.txt is checked first; if the search path is disallowed, we do not fetch it.
+    - at most one page every 3-5 seconds (PoliteRateLimiter).
+    - a CAPTCHA page, a 403 or a Cloudflare challenge raises BlockedError and the run stops.
+      We never solve CAPTCHAs, rotate proxies or fake accounts.
+    """
+
+    search_url_template: str = ""  # e.g. "https://example.com/search?q={query}"
+    json_url_hint: str = ""  # substring of the page's own search API URL
+    name_keys: tuple[str, ...] = ("name",)
+    price_keys: tuple[str, ...] = ("price",)
+    location: tuple[float, float] = (28.6315, 77.2167)  # demo location (New Delhi, 110001)
+
+    def __init__(self):
+        self.limiter = PoliteRateLimiter(min_delay=3.0, jitter=2.0)
+
+    def parse_item(self, item: dict) -> RawListing | None:
+        raise NotImplementedError
+
+    def search(self, query: str, pincode: str) -> list[RawListing]:
+        from playwright.sync_api import Error as PlaywrightError
+        from playwright.sync_api import sync_playwright
+
+        url = self.search_url_template.format(query=query)
+        if not robots_allows(url):
+            raise BlockedError(f"robots.txt does not allow {url}; skipping {self.platform_slug}")
+        self.limiter.wait()
+
+        payloads: list = []
+        blocked: list[int] = []
+
+        def on_response(response):
+            if response.status in (403, 429):
+                blocked.append(response.status)
+            if self.json_url_hint in response.url and "json" in response.headers.get("content-type", ""):
+                try:
+                    payloads.append(response.json())
+                except PlaywrightError:
+                    logger.warning("[%s] unreadable JSON from %s", self.platform_slug, response.url)
+
+        with sync_playwright() as p:
+            browser = p.chromium.launch(headless=True)
+            context = browser.new_context(
+                user_agent=USER_AGENT, locale="en-IN",
+                geolocation={"latitude": self.location[0], "longitude": self.location[1]},
+                permissions=["geolocation"],
+            )
+            page = context.new_page()
+            page.on("response", on_response)
+            try:
+                page.goto(url, timeout=20_000, wait_until="networkidle")
+            except PlaywrightError as exc:
+                browser.close()
+                raise TransientError(f"{self.platform_slug} page did not load: {exc}") from exc
+            html = page.content()
+            browser.close()
+
+        if blocked or looks_like_captcha(html):
+            raise BlockedError(f"{self.platform_slug} returned 403/429/CAPTCHA. Stopping, not bypassing.")
+
+        listings = []
+        for payload in payloads:
+            for item in find_product_dicts(payload, self.name_keys, self.price_keys):
+                listing = self.parse_item(item)
+                if listing is not None:
+                    listings.append(listing)
+        return listings
