@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import { useBasket } from '../context/BasketContext'
 import { useCart } from '../context/CartContext'
 
 const linkClass = ({ isActive }) =>
@@ -9,12 +10,14 @@ const linkClass = ({ isActive }) =>
 export default function Navbar() {
   const { user, logout } = useAuth()
   const { count } = useCart()
+  const basket = useBasket()
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
 
   // The menu changes by role.
   const links = [
     { to: '/', label: 'Compare prices', end: true },
+    { to: '/basket', label: `Basket${basket.count ? ` (${basket.count})` : ''}` },
     { to: '/shop', label: 'Shop' },
   ]
   if (!user || user.role === 'customer') links.push({ to: '/cart', label: `Cart${count ? ` (${count})` : ''}` })

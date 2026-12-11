@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import api, { errorMessage } from '../api/client'
+import PriceHistoryChart from '../components/PriceHistoryChart'
 import { ErrorState, PlatformChip, Spinner, buttonClass } from '../components/ui'
 import { useAuth } from '../context/AuthContext'
 import { useCart } from '../context/CartContext'
@@ -134,6 +135,9 @@ export default function ProductPage() {
               PriceBasket price from {product.vendor.store_name}: <strong>{rupee(product.price)}</strong>
             </p>
           )}
+          <div className="mt-4 border-t pt-4">
+            <PriceHistoryChart productId={product.id} />
+          </div>
         </section>
       )}
     </div>

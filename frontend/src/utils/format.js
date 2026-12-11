@@ -15,6 +15,12 @@ export function timeAgo(iso) {
 
 export const exactTime = (iso) => new Date(iso).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })
 
-export const imageSrc = (url) => url || '/images/placeholder.svg'
+// Local images are stored as "/images/x.svg"; prefix the app's base path so they also work
+// when the site is served from a sub-folder (GitHub Pages: /pricebasket/).
+const BASE = import.meta.env.BASE_URL
+export const imageSrc = (url) => {
+  const path = url || '/images/placeholder.svg'
+  return path.startsWith('/') ? `${BASE}${path.slice(1)}` : path
+}
 
 export const label = (status) => status.replaceAll('_', ' ')

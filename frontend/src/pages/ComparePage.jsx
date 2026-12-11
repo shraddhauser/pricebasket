@@ -1,9 +1,12 @@
 // Price comparison (home page): search, popular chips, filters, sorting and per-platform price rows.
+// Each result can be added to the price basket or expanded to show its price trend.
 // Filters live in the URL (?q=milk&platform=zepto&sort=price_asc) so a result page can be shared.
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import api, { errorMessage } from '../api/client'
+import PriceHistoryChart from '../components/PriceHistoryChart'
 import { CardSkeleton, EmptyState, ErrorState, PlatformChip, inputClass } from '../components/ui'
+import { useBasket } from '../context/BasketContext'
 import { exactTime, imageSrc, rupee, timeAgo } from '../utils/format'
 
 const POPULAR = ['Milk', 'Atta', 'Oil', 'Salt', 'Maggi']
@@ -216,6 +219,9 @@ export default function ComparePage() {
 }
 
 function ResultCard({ result }) {
+  const basket = useBasket()
+  const [showTrend, setShowTrend] = useState(false)
+  const inBasket = basket.has(result.product_id)
   return (
     <article className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
       <div className="flex gap-4">
@@ -242,6 +248,21 @@ function ResultCard({ result }) {
           ) : (
             <p className="mt-1 text-sm text-red-600">Out of stock everywhere right now</p>
           )}
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button
+              onClick={() => basket.add(result)}
+              className={`rounded-lg px-3 py-1 text-sm font-medium ${inBasket ? 'bg-green-50 text-green-800 ring-1 ring-green-300' : 'bg-green-600 text-white hover:bg-green-700'}`}
+            >
+              {inBasket ? '✓ In basket · add 1 more' : '+ Add to basket'}
+            </button>
+            <button
+              onClick={() => setShowTrend(!showTrend)}
+              aria-expanded={showTrend}
+              className="rounded-lg border bg-white px-3 py-1 text-sm text-gray-700 hover:bg-gray-50"
+            >
+              {showTrend ? 'Hide price trend' : 'Price trend'}
+            </button>
+          </div>
           {result.sold_in_marketplace && (
             <Link
               to={`/product/${result.product_id}`}
@@ -258,6 +279,11 @@ function ResultCard({ result }) {
           <PriceRow key={p.platform_slug} price={p} />
         ))}
       </ul>
+      {showTrend && (
+        <div className="mt-3 rounded-lg border border-gray-100 p-3">
+          <PriceHistoryChart productId={result.product_id} />
+        </div>
+      )}
     </article>
   )
 }

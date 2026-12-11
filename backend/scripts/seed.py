@@ -260,13 +260,12 @@ HISTORY_DAYS = 7
 HISTORY_STEP_HOURS = 12
 
 
-def simulated_history(base: Decimal, mrp: Decimal, seed: str) -> list[tuple[datetime, Decimal]]:
+def simulated_history(base: Decimal, mrp: Decimal, seed: str, now: datetime) -> list[tuple[datetime, Decimal]]:
     """Past (time, price) points for the trend chart: a deterministic ±1-3% random walk, never above MRP.
 
     This is clearly simulated demo history (same idea as MockAdapter), oldest first.
     """
     rng = random.Random(seed)
-    now = datetime.now(timezone.utc)
     steps = HISTORY_DAYS * 24 // HISTORY_STEP_HOURS
     points, price = [], base
     for step in range(steps, 0, -1):
@@ -280,6 +279,7 @@ def simulated_history(base: Decimal, mrp: Decimal, seed: str) -> list[tuple[date
 def seed_prices(db: Session, mock: dict, products, platforms, pincode: str) -> int:
     """Insert current price rows (plus simulated history), only for products that have no prices yet."""
     created = 0
+    now = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0)  # shared clock: rows line up
     for item in mock["items"]:
         if not item["product_key"]:
             continue  # left for the pipeline's matcher (review / new-product demo)
@@ -288,7 +288,7 @@ def seed_prices(db: Session, mock: dict, products, platforms, pincode: str) -> i
             continue
         for slug, listing in item["listings"].items():
             price, mrp = Decimal(str(listing["price"])), Decimal(str(listing["mrp"]))
-            for moment, old_price in simulated_history(price, mrp, f"{item['product_key']}:{slug}"):
+            for moment, old_price in simulated_history(price, mrp, f"{item['product_key']}:{slug}", now):
                 db.add(
                     ProductPrice(
                         product_id=product.id,

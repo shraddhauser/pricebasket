@@ -1,5 +1,6 @@
 """Basket comparison tests: per-platform totals with delivery fee, missing items, cheapest rule, history seed."""
 
+from datetime import datetime, timezone
 from decimal import Decimal
 
 from scripts.seed import simulated_history
@@ -67,8 +68,9 @@ def test_basket_validation(client, db):
 
 
 def test_simulated_history_is_deterministic_and_capped_at_mrp():
-    first = simulated_history(Decimal(28), Decimal(30), "amul:blinkit")
-    second = simulated_history(Decimal(28), Decimal(30), "amul:blinkit")
+    now = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    first = simulated_history(Decimal(28), Decimal(30), "amul:blinkit", now)
+    second = simulated_history(Decimal(28), Decimal(30), "amul:blinkit", now)
     assert [p for _, p in first] == [p for _, p in second]
     assert len(first) == 14
     assert all(Decimal(1) <= price <= Decimal(30) for _, price in first)
