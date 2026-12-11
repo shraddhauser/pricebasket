@@ -1,5 +1,5 @@
 {
-  "_comment": "Mock quick-commerce listings used by MockAdapter. Listing names deliberately differ between platforms so the matcher has real work. product_key is used ONLY by seed.py for the first price rows; the pipeline itself relies on the matcher.",
+  "_comment": "Mock quick-commerce listings used by MockAdapter. Listing names deliberately differ between platforms so the matcher has real work. product_key is used ONLY by seed.py for the first price rows; the pipeline itself relies on the matcher. Items with product_key null have no seeded product: they exercise the matcher's 'needs review' (score 70-84) and 'new product' (< 70) paths.",
   "platforms": [
     {
       "slug": "blinkit",
@@ -536,6 +536,30 @@
           "mrp": 60,
           "in_stock": true,
           "delivery_eta_min": 14
+        }
+      }
+    },
+    {
+      "product_key": null,
+      "listings": {
+        "blinkit": {
+          "name": "Saffola Active Oil 1 L",
+          "price": 175,
+          "mrp": 199,
+          "in_stock": true,
+          "delivery_eta_min": 10
+        }
+      }
+    },
+    {
+      "product_key": null,
+      "listings": {
+        "zepto": {
+          "name": "Tata Tea Gold 500 g",
+          "price": 285,
+          "mrp": 320,
+          "in_stock": true,
+          "delivery_eta_min": 9
         }
       }
     }

@@ -170,6 +170,8 @@ def seed_prices(db: Session, mock: dict, products, platforms, pincode: str) -> i
     """Insert first price rows, only for products that have no prices yet."""
     created = 0
     for item in mock["items"]:
+        if not item["product_key"]:
+            continue  # left for the pipeline's matcher (review / new-product demo)
         product = products[item["product_key"]]
         if db.scalar(select(ProductPrice.id).where(ProductPrice.product_id == product.id).limit(1)):
             continue
