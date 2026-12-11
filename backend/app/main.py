@@ -1,8 +1,17 @@
-"""FastAPI application factory: settings, CORS and routers."""
+"""FastAPI application factory: settings, CORS, routers and startup tasks."""
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import get_settings
+from app.database import create_tables
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    create_tables()
+    yield
 
 
 def create_app() -> FastAPI:
@@ -11,6 +20,7 @@ def create_app() -> FastAPI:
         title="PriceBasket API",
         description="Quick-commerce price comparison + multi-vendor marketplace",
         version="1.0.0",
+        lifespan=lifespan,
     )
     app.add_middleware(
         CORSMiddleware,
