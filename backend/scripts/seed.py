@@ -2,7 +2,7 @@
 
 Creates demo users (passwords from SEED_*_PASSWORD env vars, never hardcoded),
 vendors, categories, marketplace + catalogue products, inventory, platforms and
-the first platform prices from data/mock_prices.json.
+the first platform prices from data/mock_prices.json, and one demo order.
 
 Run from the backend/ folder:  python -m scripts.seed
 """
@@ -20,6 +20,8 @@ from app.database import SessionLocal, create_tables
 from app.models import (
     Category,
     Inventory,
+    Order,
+    PaymentMethod,
     Platform,
     Product,
     ProductPrice,
@@ -29,7 +31,9 @@ from app.models import (
     Vendor,
     VendorStatus,
 )
+from app.schemas import CartItemIn, CheckoutIn
 from app.security import hash_password
+from app.services.orders import checkout
 
 MOCK_FILE = Path(__file__).resolve().parent.parent / "data" / "mock_prices.json"
 
@@ -181,6 +185,22 @@ def seed_prices(db: Session, mock: dict, products, platforms, pincode: str) -> i
     return created
 
 
+def seed_demo_order(db: Session, users, products) -> int:
+    """One demo order from both approved vendors (uses the real checkout service), only if none exist."""
+    customer = users["customer"]
+    if db.scalar(select(Order.id).where(Order.customer_id == customer.id).limit(1)):
+        return 0
+    body = CheckoutIn(
+        items=[CartItemIn(product_id=products["amul-milk-500ml"].id, quantity=2),
+               CartItemIn(product_id=products["maggi-70g"].id, quantity=4),
+               CartItemIn(product_id=products["tata-salt-1kg"].id, quantity=1)],
+        shipping_address="Flat 4B, Green Park Society, Kanpur, UP 208012",
+        payment_method=PaymentMethod.mock_upi,
+    )
+    checkout(db, customer, body)
+    return 1
+
+
 def read_seed_passwords() -> dict[str, str]:
     settings = get_settings()
     passwords = {
@@ -206,8 +226,9 @@ def main() -> None:
         platforms = seed_platforms(db, mock)
         prices = seed_prices(db, mock, products, platforms, get_settings().scrape_pincode)
         db.commit()
+        orders = seed_demo_order(db, users, products)
     print(f"Seed complete: {len(users)} users, {len(vendors)} vendors, {len(categories)} categories, "
-          f"{len(products)} products, {len(platforms)} platforms, {prices} new price rows.")
+          f"{len(products)} products, {len(platforms)} platforms, {prices} new price rows, {orders} new demo order.")
 
 
 if __name__ == "__main__":
