@@ -1,0 +1,543 @@
+{
+  "_comment": "Mock quick-commerce listings used by MockAdapter. Listing names deliberately differ between platforms so the matcher has real work. product_key is used ONLY by seed.py for the first price rows; the pipeline itself relies on the matcher.",
+  "platforms": [
+    {
+      "slug": "blinkit",
+      "name": "Blinkit",
+      "base_url": "https://blinkit.com",
+      "delivery_fee": 25
+    },
+    {
+      "slug": "zepto",
+      "name": "Zepto",
+      "base_url": "https://www.zeptonow.com",
+      "delivery_fee": 30
+    },
+    {
+      "slug": "instamart",
+      "name": "Swiggy Instamart",
+      "base_url": "https://www.swiggy.com/instamart",
+      "delivery_fee": 35
+    }
+  ],
+  "tracked_queries": [
+    {
+      "q": "amul",
+      "category": "Dairy"
+    },
+    {
+      "q": "mother dairy",
+      "category": "Dairy"
+    },
+    {
+      "q": "tata",
+      "category": "Staples"
+    },
+    {
+      "q": "aashirvaad",
+      "category": "Staples"
+    },
+    {
+      "q": "india gate",
+      "category": "Staples"
+    },
+    {
+      "q": "madhur",
+      "category": "Staples"
+    },
+    {
+      "q": "fortune",
+      "category": "Oils & Ghee"
+    },
+    {
+      "q": "saffola",
+      "category": "Oils & Ghee"
+    },
+    {
+      "q": "maggi",
+      "category": "Snacks & Instant Food"
+    },
+    {
+      "q": "lays",
+      "category": "Snacks & Instant Food"
+    },
+    {
+      "q": "parle",
+      "category": "Snacks & Instant Food"
+    },
+    {
+      "q": "haldirams",
+      "category": "Snacks & Instant Food"
+    }
+  ],
+  "items": [
+    {
+      "product_key": "amul-milk-500ml",
+      "listings": {
+        "blinkit": {
+          "name": "Amul Taaza Toned Milk 500 ml",
+          "price": 34,
+          "mrp": 34,
+          "in_stock": true,
+          "delivery_eta_min": 10
+        },
+        "zepto": {
+          "name": "Amul Milk 500ml Pouch",
+          "price": 32,
+          "mrp": 34,
+          "in_stock": true,
+          "delivery_eta_min": 9
+        },
+        "instamart": {
+          "name": "Amul Taaza Toned Fresh Milk (500 ml)",
+          "price": 33,
+          "mrp": 34,
+          "in_stock": true,
+          "delivery_eta_min": 14
+        }
+      }
+    },
+    {
+      "product_key": "tata-salt-1kg",
+      "listings": {
+        "blinkit": {
+          "name": "Tata Salt Iodised 1kg",
+          "price": 28,
+          "mrp": 30,
+          "in_stock": true,
+          "delivery_eta_min": 11
+        },
+        "zepto": {
+          "name": "Tata Salt 1 kg",
+          "price": 26,
+          "mrp": 30,
+          "in_stock": false,
+          "delivery_eta_min": 8
+        },
+        "instamart": {
+          "name": "Tata Iodised Salt - 1 Kg",
+          "price": 28,
+          "mrp": 30,
+          "in_stock": true,
+          "delivery_eta_min": 15
+        }
+      }
+    },
+    {
+      "product_key": "aashirvaad-atta-5kg",
+      "listings": {
+        "blinkit": {
+          "name": "Aashirvaad Shudh Chakki Atta 5 kg",
+          "price": 265,
+          "mrp": 312,
+          "in_stock": true,
+          "delivery_eta_min": 12
+        },
+        "zepto": {
+          "name": "Aashirvaad Atta 5kg Pack",
+          "price": 259,
+          "mrp": 312,
+          "in_stock": true,
+          "delivery_eta_min": 9
+        },
+        "instamart": {
+          "name": "Aashirvaad Whole Wheat Atta 5 Kg",
+          "price": 262,
+          "mrp": 312,
+          "in_stock": true,
+          "delivery_eta_min": 16
+        }
+      }
+    },
+    {
+      "product_key": "fortune-oil-1l",
+      "listings": {
+        "blinkit": {
+          "name": "Fortune Sunlite Refined Sunflower Oil 1 L",
+          "price": 145,
+          "mrp": 175,
+          "in_stock": true,
+          "delivery_eta_min": 10
+        },
+        "zepto": {
+          "name": "Fortune Sunflower Oil 1L Pouch",
+          "price": 149,
+          "mrp": 175,
+          "in_stock": true,
+          "delivery_eta_min": 8
+        },
+        "instamart": {
+          "name": "Fortune Refined Sunflower Oil (1 L)",
+          "price": 147,
+          "mrp": 175,
+          "in_stock": true,
+          "delivery_eta_min": 13
+        }
+      }
+    },
+    {
+      "product_key": "maggi-70g",
+      "listings": {
+        "blinkit": {
+          "name": "Maggi 2-Minute Masala Noodles 70 g",
+          "price": 14,
+          "mrp": 15,
+          "in_stock": true,
+          "delivery_eta_min": 10
+        },
+        "zepto": {
+          "name": "Maggi Masala Noodles 70g",
+          "price": 15,
+          "mrp": 15,
+          "in_stock": true,
+          "delivery_eta_min": 9
+        },
+        "instamart": {
+          "name": "Maggi Masala 2 Minute Instant Noodles 70 g",
+          "price": 14,
+          "mrp": 15,
+          "in_stock": true,
+          "delivery_eta_min": 14
+        }
+      }
+    },
+    {
+      "product_key": "amul-milk-1l",
+      "listings": {
+        "blinkit": {
+          "name": "Amul Taaza Toned Milk 1 L",
+          "price": 68,
+          "mrp": 68,
+          "in_stock": true,
+          "delivery_eta_min": 10
+        },
+        "zepto": {
+          "name": "Amul Milk 1 Litre Pouch",
+          "price": 66,
+          "mrp": 68,
+          "in_stock": true,
+          "delivery_eta_min": 8
+        },
+        "instamart": {
+          "name": "Amul Taaza Toned Fresh Milk (1 L)",
+          "price": 67,
+          "mrp": 68,
+          "in_stock": true,
+          "delivery_eta_min": 15
+        }
+      }
+    },
+    {
+      "product_key": "amul-butter-100g",
+      "listings": {
+        "blinkit": {
+          "name": "Amul Pasteurised Butter 100 g",
+          "price": 58,
+          "mrp": 60,
+          "in_stock": true,
+          "delivery_eta_min": 10
+        },
+        "zepto": {
+          "name": "Amul Butter 100g",
+          "price": 57,
+          "mrp": 60,
+          "in_stock": true,
+          "delivery_eta_min": 9
+        },
+        "instamart": {
+          "name": "Amul Salted Butter (100 g)",
+          "price": 60,
+          "mrp": 60,
+          "in_stock": true,
+          "delivery_eta_min": 13
+        }
+      }
+    },
+    {
+      "product_key": "amul-paneer-200g",
+      "listings": {
+        "blinkit": {
+          "name": "Amul Fresh Paneer 200 g",
+          "price": 95,
+          "mrp": 100,
+          "in_stock": true,
+          "delivery_eta_min": 10
+        },
+        "zepto": {
+          "name": "Amul Malai Paneer 200g",
+          "price": 92,
+          "mrp": 100,
+          "in_stock": false,
+          "delivery_eta_min": 9
+        },
+        "instamart": {
+          "name": "Amul Paneer (200 g)",
+          "price": 94,
+          "mrp": 100,
+          "in_stock": true,
+          "delivery_eta_min": 14
+        }
+      }
+    },
+    {
+      "product_key": "amul-ghee-1l",
+      "listings": {
+        "blinkit": {
+          "name": "Amul Pure Ghee 1 L",
+          "price": 650,
+          "mrp": 675,
+          "in_stock": true,
+          "delivery_eta_min": 10
+        },
+        "zepto": {
+          "name": "Amul Ghee 1L Pouch",
+          "price": 639,
+          "mrp": 675,
+          "in_stock": true,
+          "delivery_eta_min": 8
+        },
+        "instamart": {
+          "name": "Amul Pure Ghee (1 L)",
+          "price": 645,
+          "mrp": 675,
+          "in_stock": true,
+          "delivery_eta_min": 16
+        }
+      }
+    },
+    {
+      "product_key": "mother-dairy-curd-400g",
+      "listings": {
+        "blinkit": {
+          "name": "Mother Dairy Classic Curd 400 g",
+          "price": 45,
+          "mrp": 48,
+          "in_stock": true,
+          "delivery_eta_min": 10
+        },
+        "zepto": {
+          "name": "Mother Dairy Curd 400g Cup",
+          "price": 44,
+          "mrp": 48,
+          "in_stock": true,
+          "delivery_eta_min": 9
+        },
+        "instamart": {
+          "name": "Mother Dairy Classic Dahi Curd (400 g)",
+          "price": 46,
+          "mrp": 48,
+          "in_stock": true,
+          "delivery_eta_min": 14
+        }
+      }
+    },
+    {
+      "product_key": "india-gate-basmati-1kg",
+      "listings": {
+        "blinkit": {
+          "name": "India Gate Basmati Rice Classic 1 kg",
+          "price": 185,
+          "mrp": 210,
+          "in_stock": true,
+          "delivery_eta_min": 10
+        },
+        "zepto": {
+          "name": "India Gate Classic Basmati Rice 1kg",
+          "price": 179,
+          "mrp": 210,
+          "in_stock": true,
+          "delivery_eta_min": 9
+        },
+        "instamart": {
+          "name": "India Gate Basmati Rice - Classic (1 Kg)",
+          "price": 182,
+          "mrp": 210,
+          "in_stock": true,
+          "delivery_eta_min": 15
+        }
+      }
+    },
+    {
+      "product_key": "tata-sampann-toor-dal-1kg",
+      "listings": {
+        "blinkit": {
+          "name": "Tata Sampann Unpolished Toor Dal 1 kg",
+          "price": 189,
+          "mrp": 225,
+          "in_stock": true,
+          "delivery_eta_min": 10
+        },
+        "zepto": {
+          "name": "Tata Sampann Toor Dal 1kg",
+          "price": 185,
+          "mrp": 225,
+          "in_stock": true,
+          "delivery_eta_min": 9
+        },
+        "instamart": {
+          "name": "Tata Sampann Toor Dal Unpolished (1 Kg)",
+          "price": 192,
+          "mrp": 225,
+          "in_stock": true,
+          "delivery_eta_min": 16
+        }
+      }
+    },
+    {
+      "product_key": "madhur-sugar-1kg",
+      "listings": {
+        "blinkit": {
+          "name": "Madhur Pure Sugar 1 kg",
+          "price": 58,
+          "mrp": 65,
+          "in_stock": true,
+          "delivery_eta_min": 10
+        },
+        "zepto": {
+          "name": "Madhur Sugar 1kg",
+          "price": 56,
+          "mrp": 65,
+          "in_stock": true,
+          "delivery_eta_min": 8
+        },
+        "instamart": {
+          "name": "Madhur Refined Sugar (1 Kg)",
+          "price": 57,
+          "mrp": 65,
+          "in_stock": false,
+          "delivery_eta_min": 14
+        }
+      }
+    },
+    {
+      "product_key": "fortune-besan-500g",
+      "listings": {
+        "blinkit": {
+          "name": "Fortune Chana Besan 500 g",
+          "price": 62,
+          "mrp": 70,
+          "in_stock": true,
+          "delivery_eta_min": 10
+        },
+        "zepto": {
+          "name": "Fortune Besan 500g",
+          "price": 60,
+          "mrp": 70,
+          "in_stock": true,
+          "delivery_eta_min": 9
+        },
+        "instamart": {
+          "name": "Fortune Besan (500 g)",
+          "price": 63,
+          "mrp": 70,
+          "in_stock": true,
+          "delivery_eta_min": 15
+        }
+      }
+    },
+    {
+      "product_key": "saffola-gold-oil-1l",
+      "listings": {
+        "blinkit": {
+          "name": "Saffola Gold Refined Cooking Oil 1 L",
+          "price": 189,
+          "mrp": 220,
+          "in_stock": true,
+          "delivery_eta_min": 10
+        },
+        "zepto": {
+          "name": "Saffola Gold Oil 1L Pouch",
+          "price": 192,
+          "mrp": 220,
+          "in_stock": true,
+          "delivery_eta_min": 8
+        },
+        "instamart": {
+          "name": "Saffola Gold Pro Healthy Lifestyle Oil (1 L)",
+          "price": 186,
+          "mrp": 220,
+          "in_stock": true,
+          "delivery_eta_min": 14
+        }
+      }
+    },
+    {
+      "product_key": "lays-classic-salted-52g",
+      "listings": {
+        "blinkit": {
+          "name": "Lay's Classic Salted Potato Chips 52 g",
+          "price": 20,
+          "mrp": 20,
+          "in_stock": true,
+          "delivery_eta_min": 10
+        },
+        "zepto": {
+          "name": "Lays Classic Salted 52g",
+          "price": 20,
+          "mrp": 20,
+          "in_stock": true,
+          "delivery_eta_min": 9
+        },
+        "instamart": {
+          "name": "Lay's India's Classic Salted Chips (52 g)",
+          "price": 19,
+          "mrp": 20,
+          "in_stock": true,
+          "delivery_eta_min": 13
+        }
+      }
+    },
+    {
+      "product_key": "parle-g-800g",
+      "listings": {
+        "blinkit": {
+          "name": "Parle-G Original Glucose Biscuits 800 g",
+          "price": 90,
+          "mrp": 100,
+          "in_stock": true,
+          "delivery_eta_min": 10
+        },
+        "zepto": {
+          "name": "Parle G Biscuits 800g Family Pack",
+          "price": 88,
+          "mrp": 100,
+          "in_stock": true,
+          "delivery_eta_min": 9
+        },
+        "instamart": {
+          "name": "Parle-G Gluco Biscuits (800 g)",
+          "price": 89,
+          "mrp": 100,
+          "in_stock": true,
+          "delivery_eta_min": 15
+        }
+      }
+    },
+    {
+      "product_key": "haldirams-aloo-bhujia-200g",
+      "listings": {
+        "blinkit": {
+          "name": "Haldiram's Aloo Bhujia 200 g",
+          "price": 55,
+          "mrp": 60,
+          "in_stock": true,
+          "delivery_eta_min": 10
+        },
+        "zepto": {
+          "name": "Haldirams Aloo Bhujia Namkeen 200g",
+          "price": 54,
+          "mrp": 60,
+          "in_stock": true,
+          "delivery_eta_min": 8
+        },
+        "instamart": {
+          "name": "Haldiram's Aloo Bhujia (200 g)",
+          "price": 56,
+          "mrp": 60,
+          "in_stock": true,
+          "delivery_eta_min": 14
+        }
+      }
+    }
+  ]
+}
