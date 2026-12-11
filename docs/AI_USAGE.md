@@ -20,3 +20,7 @@ and what had to be checked or fixed.
 2. **Vendor status dropdown showed "cancelled"** (Phase 5) — an uncontrolled `<select>` kept its old option index after the options changed. Caught while driving the dashboard in a browser; fixed with a controlled `value=""`.
 3. **Vacuous test assertion** (Phase 4) — an AI-written assertion ended in `or True`, so it could never fail. Replaced with real checks.
 4. **Shadowed built-ins** (Phase 3) — query parameters named `min` / `max` shadowed Python's `min()` / `max()`; renamed with `alias="min"`.
+
+| # | Phase | Prompt summary | What AI generated | Checked / fixed by hand |
+|---|-------|----------------|-------------------|--------------------------|
+| 8 | 7 | "Secret scan of the full history, production settings for Render + Vercel + Supabase" | `render.yaml` (secrets as `sync: false`), `frontend/vercel.json` SPA rewrite, deployment steps in README | Ran `detect-secrets` on every tracked file (4 hits, all placeholders or test-only values) and grepped the whole git history for the real local `JWT_SECRET` and seed passwords: none found, and no `.env`/`.db` file was ever committed. Checked that the API refuses to start in production with a missing or `change-me` secret. Ran seed (twice), the price pipeline, a 2-vendor checkout, the 409 stock check, compare and history against a real **PostgreSQL 16** server, since the deployed database is Postgres, not SQLite. |
