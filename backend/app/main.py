@@ -6,6 +6,8 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import get_settings
 from app.database import create_tables
+from app.errors import register_error_handlers
+from app.routers import auth
 
 
 @asynccontextmanager
@@ -29,6 +31,9 @@ def create_app() -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+
+    register_error_handlers(app)
+    app.include_router(auth.router)
 
     @app.get("/api/health", tags=["health"])
     def health():
