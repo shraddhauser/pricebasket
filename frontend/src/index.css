@@ -1,1 +1,12 @@
 @import "tailwindcss";
+
+/* Tailwind v4 makes a bare `border` use currentColor; keep the softer v3 default. */
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentColor);
+  }
+}

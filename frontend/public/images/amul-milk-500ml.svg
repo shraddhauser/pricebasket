@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 240" role="img" aria-label="Amul Milk 500 ml">
+<rect width="200" height="240" rx="18" fill="#e0f2fe"/>
+<path d="M70 60 L130 60 L140 85 L140 200 L60 200 L60 85 Z" fill="#fff" stroke="#0284c7" stroke-width="5" stroke-linejoin="round"/><path d="M70 60 L100 40 L130 60" fill="#fff" stroke="#0284c7" stroke-width="5" stroke-linejoin="round"/>
+<rect x="52" y="122" width="96" height="44" rx="6" fill="#0284c7"/>
+<text x="100" y="140" font-family="Arial, sans-serif" font-size="15" font-weight="700" fill="#fff" text-anchor="middle">Amul</text>
+<text x="100" y="158" font-family="Arial, sans-serif" font-size="10.5" fill="#fff" text-anchor="middle">Milk 500 ml</text>
+</svg>

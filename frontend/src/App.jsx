@@ -1,24 +1,51 @@
-import { useEffect, useState } from 'react'
-import axios from 'axios'
+import { BrowserRouter, Link, Outlet, Route, Routes } from 'react-router-dom'
+import Navbar from './components/Navbar'
+import { AuthProvider } from './context/AuthContext'
+import { CartProvider } from './context/CartContext'
+import { ToastProvider } from './context/ToastContext'
+import LoginPage from './pages/LoginPage'
+import RegisterPage from './pages/RegisterPage'
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000'
+function Layout() {
+  return (
+    <div className="flex min-h-screen flex-col bg-gray-50">
+      <Navbar />
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">
+        <Outlet />
+      </main>
+      <footer className="border-t bg-white py-4 text-center text-xs text-gray-500">
+        PriceBasket demo · platform prices are simulated demo data, refreshed on a schedule
+      </footer>
+    </div>
+  )
+}
+
+function NotFound() {
+  return (
+    <div className="py-16 text-center">
+      <h1 className="text-2xl font-bold">Page not found</h1>
+      <Link to="/" className="mt-3 inline-block text-green-700 hover:underline">Go to price comparison</Link>
+    </div>
+  )
+}
 
 export default function App() {
-  const [status, setStatus] = useState('checking...')
-
-  useEffect(() => {
-    axios
-      .get(`${API_URL}/api/health`)
-      .then((res) => setStatus(res.data.status === 'ok' ? 'OK' : 'DOWN'))
-      .catch(() => setStatus('DOWN'))
-  }, [])
-
   return (
-    <main className="min-h-screen flex items-center justify-center bg-gray-50">
-      <div className="text-center">
-        <h1 className="text-3xl font-bold text-green-700">PriceBasket</h1>
-        <p className="mt-2 text-gray-600">API status: {status}</p>
-      </div>
-    </main>
+    <BrowserRouter>
+      <ToastProvider>
+        <AuthProvider>
+          <CartProvider>
+            <Routes>
+              <Route element={<Layout />}>
+                <Route path="/" element={<NotFound />} />
+                <Route path="/login" element={<LoginPage />} />
+                <Route path="/register" element={<RegisterPage />} />
+                <Route path="*" element={<NotFound />} />
+              </Route>
+            </Routes>
+          </CartProvider>
+        </AuthProvider>
+      </ToastProvider>
+    </BrowserRouter>
   )
 }

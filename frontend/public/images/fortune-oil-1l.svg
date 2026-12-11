@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 240" role="img" aria-label="Fortune Oil 1 L">
+<rect width="200" height="240" rx="18" fill="#fef9c3"/>
+<rect x="88" y="34" width="24" height="18" rx="3" fill="#ca8a04"/><path d="M82 52 L118 52 L118 70 Q140 82 140 105 L140 200 L60 200 L60 105 Q60 82 82 70 Z" fill="#fff" stroke="#ca8a04" stroke-width="5" stroke-linejoin="round"/>
+<rect x="52" y="122" width="96" height="44" rx="6" fill="#ca8a04"/>
+<text x="100" y="140" font-family="Arial, sans-serif" font-size="15" font-weight="700" fill="#fff" text-anchor="middle">Fortune</text>
+<text x="100" y="158" font-family="Arial, sans-serif" font-size="10.5" fill="#fff" text-anchor="middle">Oil 1 L</text>
+</svg>

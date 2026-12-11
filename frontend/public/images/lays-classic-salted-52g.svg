@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 240" role="img" aria-label="Lays Classic 52 g">
+<rect width="200" height="240" rx="18" fill="#fee2e2"/>
+<path d="M60 50 L140 50 L132 205 L68 205 Z" fill="#fff" stroke="#dc2626" stroke-width="5" stroke-linejoin="round"/><path d="M60 50 l8 -8 l8 8 l8 -8 l8 8 l8 -8 l8 8 l8 -8 l8 8 l8 -8 l8 8" fill="none" stroke="#dc2626" stroke-width="4"/>
+<rect x="52" y="122" width="96" height="44" rx="6" fill="#dc2626"/>
+<text x="100" y="140" font-family="Arial, sans-serif" font-size="15" font-weight="700" fill="#fff" text-anchor="middle">Lays</text>
+<text x="100" y="158" font-family="Arial, sans-serif" font-size="10.5" fill="#fff" text-anchor="middle">Classic 52 g</text>
+</svg>
