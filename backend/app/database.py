@@ -5,6 +5,7 @@ only DATABASE_URL changes.
 """
 from sqlalchemy import create_engine
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
+from sqlalchemy.pool import StaticPool
 
 from app.config import get_settings
 
@@ -19,6 +20,9 @@ def make_engine(url: str):
     # Supabase/Render give "postgres://" URLs; SQLAlchemy needs "postgresql://".
     if url.startswith("postgres://"):
         url = url.replace("postgres://", "postgresql://", 1)
+    if url in ("sqlite://", "sqlite:///:memory:"):
+        # In-memory DB (tests): every session must share the same single connection.
+        return create_engine(url, connect_args=connect_args, poolclass=StaticPool)
     return create_engine(url, connect_args=connect_args, pool_pre_ping=True)
 
 
