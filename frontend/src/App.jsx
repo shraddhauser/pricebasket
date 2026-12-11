@@ -1,11 +1,16 @@
 import { BrowserRouter, Link, Outlet, Route, Routes } from 'react-router-dom'
 import Navbar from './components/Navbar'
+import ProtectedRoute from './components/ProtectedRoute'
 import { AuthProvider } from './context/AuthContext'
 import { CartProvider } from './context/CartContext'
 import { ToastProvider } from './context/ToastContext'
+import CartPage from './pages/CartPage'
+import CheckoutPage from './pages/CheckoutPage'
 import ComparePage from './pages/ComparePage'
 import LoginPage from './pages/LoginPage'
+import ProductPage from './pages/ProductPage'
 import RegisterPage from './pages/RegisterPage'
+import ShopPage from './pages/ShopPage'
 
 function Layout() {
   return (
@@ -39,6 +44,10 @@ export default function App() {
             <Routes>
               <Route element={<Layout />}>
                 <Route path="/" element={<ComparePage />} />
+                <Route path="/shop" element={<ShopPage />} />
+                <Route path="/product/:id" element={<ProductPage />} />
+                <Route path="/cart" element={<CartPage />} />
+                <Route path="/checkout" element={<ProtectedRoute roles={['customer']}><CheckoutPage /></ProtectedRoute>} />
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/register" element={<RegisterPage />} />
                 <Route path="*" element={<NotFound />} />
