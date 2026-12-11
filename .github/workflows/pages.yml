@@ -1,0 +1,85 @@
+# Deploys the React frontend to GitHub Pages (https://<owner>.github.io/<repo>/).
+#
+# GitHub Pages only serves static files, so the FastAPI backend cannot run there:
+# - If the repository variable VITE_API_URL is set (Settings -> Secrets and variables ->
+#   Actions -> Variables), the site calls that deployed backend (e.g. on Render) and every
+#   feature works.
+# - If it is not set, the site is built in demo mode: the price comparison, basket and price
+#   trends run on a snapshot exported from a freshly seeded backend during this job.
+#
+# The seed passwords and JWT secret below are random, created inside this job only, used
+# for a throw-away SQLite database, and never stored or printed.
+name: Deploy frontend to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      VITE_API_URL: ${{ vars.VITE_API_URL }}
+      VITE_DEMO_MODE: ${{ vars.VITE_API_URL == '' && 'true' || 'false' }}
+      VITE_BASE: /${{ github.event.repository.name }}/
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        if: env.VITE_DEMO_MODE == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Export demo price snapshot
+        if: env.VITE_DEMO_MODE == 'true'
+        working-directory: backend
+        run: |
+          pip install -r requirements.txt
+          export DATABASE_URL="sqlite:///$RUNNER_TEMP/demo.db"
+          export JWT_SECRET="$(openssl rand -hex 32)"
+          export SEED_ADMIN_PASSWORD="$(openssl rand -hex 16)"
+          export SEED_VENDOR_PASSWORD="$(openssl rand -hex 16)"
+          export SEED_CUSTOMER_PASSWORD="$(openssl rand -hex 16)"
+          export ENABLE_SCHEDULER=false
+          python -m scripts.seed
+          python -m scripts.export_demo_data ../frontend/public/demo/snapshot.json
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Build
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build:pages
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: frontend/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

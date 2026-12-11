@@ -54,7 +54,7 @@ export default function BasketPage() {
       </p>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
-        <section aria-label="Basket items" className="min-w-0 rounded-xl border bg-white">
+        <section aria-label="Basket items" className="min-w-0 self-start rounded-xl border bg-white">
           <ul className="divide-y">
             {items.map((item) => (
               <li key={item.product_id} className="flex items-center gap-3 p-3">

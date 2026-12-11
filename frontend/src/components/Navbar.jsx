@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
+import { DEMO_MODE } from '../api/demo'
 import { useAuth } from '../context/AuthContext'
 import { useBasket } from '../context/BasketContext'
 import { useCart } from '../context/CartContext'
@@ -18,13 +19,16 @@ export default function Navbar() {
   const links = [
     { to: '/', label: 'Compare prices', end: true },
     { to: '/basket', label: `Basket${basket.count ? ` (${basket.count})` : ''}` },
-    { to: '/shop', label: 'Shop' },
   ]
-  if (!user || user.role === 'customer') links.push({ to: '/cart', label: `Cart${count ? ` (${count})` : ''}` })
-  if (user?.role === 'customer') links.push({ to: '/orders', label: 'My orders' })
-  if (user?.role === 'vendor') links.push({ to: '/vendor', label: 'Vendor dashboard' })
-  if (user?.role === 'admin') links.push({ to: '/admin', label: 'Admin' })
-  if (!user) links.push({ to: '/sell', label: 'Become a seller' })
+  // The static demo (GitHub Pages) has no backend, so only the comparison pages are linked there.
+  if (!DEMO_MODE) {
+    links.push({ to: '/shop', label: 'Shop' })
+    if (!user || user.role === 'customer') links.push({ to: '/cart', label: `Cart${count ? ` (${count})` : ''}` })
+    if (user?.role === 'customer') links.push({ to: '/orders', label: 'My orders' })
+    if (user?.role === 'vendor') links.push({ to: '/vendor', label: 'Vendor dashboard' })
+    if (user?.role === 'admin') links.push({ to: '/admin', label: 'Admin' })
+    if (!user) links.push({ to: '/sell', label: 'Become a seller' })
+  }
 
   const onLogout = () => {
     logout()
@@ -64,7 +68,7 @@ export default function Navbar() {
                 Log out
               </button>
             </div>
-          ) : (
+          ) : DEMO_MODE ? null : (
             <NavLink to="/login" className={linkClass} onClick={() => setOpen(false)}>
               Log in
             </NavLink>

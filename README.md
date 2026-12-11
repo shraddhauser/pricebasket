@@ -15,7 +15,10 @@ by vendor, with commission and settlement handled automatically.
 |---|---|---|---|
 | ![Cart](docs/screenshots/cart.png) | ![Vendor](docs/screenshots/vendor-dashboard.png) | ![Admin](docs/screenshots/admin-dashboard.png) | ![Mobile](docs/screenshots/compare-mobile.png) |
 
-**Live demo:** added after deployment (see [Deployment](#deployment)).
+**Live demo (GitHub Pages):** https://shraddhauser.github.io/pricebasket/ — price comparison, basket
+and price trends. GitHub Pages only serves static files, so until the backend is deployed this site
+runs in *demo mode* on a snapshot of the simulated prices; login, the shop and dashboards need the
+FastAPI backend (see [Deployment](#deployment)).
 **Demo accounts:** credentials for the customer, vendor and admin accounts are shared in the
 submission form, not in this repository.
 
@@ -34,6 +37,18 @@ submission form, not in this repository.
 | Platform name + last-updated time | Platform chip + "Updated 12 min ago" (exact time on hover); "may be outdated" after 2 refresh intervals |
 | Filter and sort by price | Platform checkboxes, in-stock only, price range, sort low→high / high→low / biggest savings |
 | Data extraction | Adapter pipeline + matcher + APScheduler refresh; BS4 pagination and Playwright demos — see [docs/DATA_EXTRACTION.md](docs/DATA_EXTRACTION.md) |
+
+### Stretch features
+| Feature | Where |
+|---|---|
+| **Basket comparison** — total for a whole shopping list on each platform, delivery fee included | "Add to basket" on every result → `/basket` → `POST /api/compare/basket`. Only an app that has *every* item in stock can be "Cheapest"; missing items are listed per app |
+| **Price-history mini chart** | "Price trend" on each result (and on the product page) → `GET /api/compare/products/{id}/history?days=7`. One line per platform, hover tooltip, legend and a table view |
+| **Installable PWA** | `manifest.webmanifest`, icons and `sw.js`: installable from the browser, and the last comparison and basket still open offline. Only public comparison data is cached, never login, cart or order calls |
+| **Live on GitHub Pages** | `.github/workflows/pages.yml` builds the frontend under `/pricebasket/`; without a backend URL it bundles a demo snapshot exported by `backend/scripts/export_demo_data.py` |
+
+| Basket comparison | Price trend |
+|---|---|
+| ![Basket](docs/screenshots/basket.png) | ![Price trend](docs/screenshots/price-trend.png) |
 
 ### Task 2 — Multi-vendor marketplace
 - **Customer:** shop listing (`/shop`) with search, category filter, price sort and pagination;
@@ -176,7 +191,22 @@ Output is saved to `backend/scripts/output/` (ignored by git).
 
 ## Deployment
 
-Backend on Render, frontend on Vercel, database on Supabase. **Secrets are set only in those
+### Frontend on GitHub Pages (live demo)
+
+1. Repository **Settings → Pages → Build and deployment → Source: GitHub Actions** (one-time).
+2. Every push to `main` runs [`.github/workflows/pages.yml`](.github/workflows/pages.yml) and publishes
+   `https://<owner>.github.io/<repo>/`. Run it by hand from the *Actions* tab the first time.
+3. **Demo mode (default):** with no `VITE_API_URL` variable set, the job seeds a throw-away SQLite
+   database (random passwords created inside the job), exports the comparison data with
+   `python -m scripts.export_demo_data`, and the site serves compare, basket and price trends from it.
+4. **Full app:** deploy the backend (below), then add the repository *variable* (not a secret — it is a
+   public URL) **Settings → Secrets and variables → Actions → Variables → `VITE_API_URL` =
+   `https://<render-url>`**, add `https://<owner>.github.io` to Render's `CORS_ORIGINS`, and re-run the
+   workflow. Refreshing deep links such as `/pricebasket/basket` works through a copied `404.html`.
+
+### Backend (and the alternative Vercel frontend)
+
+Backend on Render, frontend on Vercel or GitHub Pages, database on Supabase. **Secrets are set only in those
 dashboards**, never in the repository. Live URLs are added here once deployed.
 
 1. **Supabase** — create a project → *Connect* → copy the **Session pooler** connection string
@@ -209,11 +239,15 @@ refuses to start if `JWT_SECRET` is missing or still `change-me`.
 - Tables are created with `create_all`; no migrations yet.
 - The login rate limiter and the "last run" summary are in memory (single server).
 - No email/SMS, reviews, coupons or multi-language.
+- The 7 days of price history on a fresh install are **simulated** by the seed (a deterministic ±1–3%
+  random walk) so the trend chart has data; real history builds up as the scheduler refreshes prices.
+- The GitHub Pages demo is a static snapshot: its prices do not refresh until the next deploy.
+- Delivery fees are flat demo values per platform (no free-delivery thresholds or surge fees).
 
 ## Future work
 
-- Mobile app: React Native (or the existing responsive site as a PWA) on the same REST API.
+- Mobile app: React Native on the same REST API (the site is already an installable PWA).
 - Razorpay test mode for payments, Razorpay Route / Stripe Connect for real vendor payouts.
 - Alembic migrations, Redis cache and shared rate limiting.
 - Licensed quick-commerce data feed; price-drop alerts using the stored price history.
-- Basket comparison: total cost of a whole list per platform including delivery fees.
+- Basket: free-delivery thresholds, and "split the basket across apps" when that is cheaper.

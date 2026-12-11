@@ -72,7 +72,8 @@ Another vendor's product or item returns **404** (ownership is part of the query
 |---------------|---------|
 | `GET /compare/search?q=&platform=&in_stock=&min=&max=&sort=` | Comparison results. `platform` may repeat (`platform=zepto&platform=blinkit`). `sort` = `relevance` \| `price_asc` \| `price_desc` \| `savings` |
 | `GET /compare/platforms` | Active platforms with demo delivery fees |
-| `GET /compare/products/{id}/history?days=7` | Price history per platform |
+| `GET /compare/products/{id}/history?days=7` | Price history per platform (`days` 1–90) |
+| `POST /compare/basket` | `{items: [{product_id, quantity}]}` (1–30 items, quantity 1–20) — basket total per platform, see below |
 | `GET /health` | Uptime check |
 
 ### Compare response shape
@@ -95,3 +96,27 @@ Another vendor's product or item returns **404** (ownership is part of the query
 
 Rules: lowest = cheapest **in-stock** price; ties all get `is_lowest`; price sorting uses
 `lowest_price`; the platform filter hides other platforms' rows; `is_stale` = older than 2 refresh intervals.
+
+### Basket response shape
+
+```json
+{
+  "item_count": 2,
+  "unknown_product_ids": [],
+  "cheapest_total": 73.0,
+  "savings_vs_costliest": 9.0,
+  "platforms": [
+    {
+      "platform": "Blinkit", "platform_slug": "blinkit",
+      "delivery_fee": 25.0, "items_total": 48.0, "grand_total": 73.0,
+      "available_count": 2, "missing": [], "is_complete": true, "is_cheapest": true,
+      "lines": [{"product_id": 7, "name": "Maggi 70g", "quantity": 2, "unit_price": 14.0, "line_total": 28.0}]
+    }
+  ]
+}
+```
+
+Rules: a line counts only if the platform lists the product **and** it is in stock (otherwise it is in
+`missing`); the delivery fee is added once per platform that has at least one item; only platforms with
+every item (`is_complete`) can be `is_cheapest` (ties all get it); complete platforms are listed first.
+Duplicate product ids are merged; ids that do not exist are returned in `unknown_product_ids`.

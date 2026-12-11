@@ -172,3 +172,17 @@ responsive site an installable PWA.
 Practise adding a **product rating** end to end: a `rating` column on `products` (Numeric(2,1),
 nullable) in `models.py` → `rating` in `VendorProductIn` / `ProductOut` in `schemas.py` → include it in
 `serializers.product_out` → a field in the vendor product form and a ★ on the shop card → a test.
+
+## Stretch features (30-second talk track)
+
+"On top of the four tasks I built the three stretch items. **Basket comparison**: add a whole list
+and see the total on each app *including its delivery fee*. The cheapest item prices do not always
+make the cheapest basket, because Instamart's ₹35 fee can cancel out ₹1 cheaper items. An app that is
+missing an item cannot win. **Price trend**: a small chart per product from the stored price history.
+**PWA**: it installs like an app and the last comparison opens offline. The frontend is live on GitHub
+Pages; because Pages is static-only, it runs in a clearly labelled demo mode on a snapshot exported
+from the real backend code, and switches to the full app as soon as a backend URL is configured."
+
+Key files: `backend/app/services/pricing.py` (`basket_totals`), `frontend/src/pages/BasketPage.jsx`,
+`frontend/src/components/PriceHistoryChart.jsx`, `frontend/public/sw.js`,
+`.github/workflows/pages.yml`, `frontend/src/api/demo.js`.

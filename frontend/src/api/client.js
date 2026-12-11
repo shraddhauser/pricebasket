@@ -1,5 +1,6 @@
 // Axios instance: base URL from env, JWT added to every request, 401 -> logout.
 import axios from 'axios'
+import { DEMO_MODE, demoAdapter } from './demo'
 
 export const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000'
 const TOKEN_KEY = 'pb_token'
@@ -10,7 +11,8 @@ export const tokenStore = {
   clear: () => localStorage.removeItem(TOKEN_KEY),
 }
 
-const api = axios.create({ baseURL: `${API_URL}/api`, timeout: 20000 })
+// In demo mode (static hosting, no backend) requests are answered from a bundled snapshot.
+const api = axios.create({ baseURL: `${API_URL}/api`, timeout: 20000, ...(DEMO_MODE && { adapter: demoAdapter }) })
 
 api.interceptors.request.use((config) => {
   const token = tokenStore.get()

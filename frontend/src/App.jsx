@@ -1,4 +1,5 @@
 import { BrowserRouter, Link, Outlet, Route, Routes } from 'react-router-dom'
+import { DEMO_MODE } from './api/demo'
 import Navbar from './components/Navbar'
 import ProtectedRoute from './components/ProtectedRoute'
 import { BasketProvider } from './context/BasketContext'
@@ -22,6 +23,15 @@ function Layout() {
   return (
     <div className="flex min-h-screen flex-col bg-gray-50">
       <Navbar />
+      {DEMO_MODE && (
+        <div className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-center text-xs text-amber-900">
+          Live demo (static hosting): price comparison, basket and price trends run on a snapshot of simulated prices.
+          Login, the shop and dashboards need the backend.{' '}
+          <a href="https://github.com/shraddhauser/pricebasket#readme" className="font-medium underline">
+            Run the full app
+          </a>
+        </div>
+      )}
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">
         <Outlet />
       </main>
