@@ -1,21 +1,6 @@
 """Auth tests: register, login, wrong password, role checks, pending vendor, no hash leaks."""
-from fastapi import Depends
-
-from app.deps import get_approved_vendor, require_role
-from app.main import app
 from app.models import UserRole, VendorStatus
 from tests.conftest import TEST_PASSWORD, login, make_user
-
-
-# Small probe routes so role checks can be tested before the real admin/vendor routers exist.
-@app.get("/api/_test/admin-only", include_in_schema=False)
-def _admin_only(user=Depends(require_role(UserRole.admin))):
-    return {"ok": True}
-
-
-@app.get("/api/_test/vendor-only", include_in_schema=False)
-def _vendor_only(vendor=Depends(get_approved_vendor)):
-    return {"store": vendor.store_name}
 
 
 def test_register_customer_and_login(client):
@@ -67,8 +52,8 @@ def test_me_requires_token(client):
 def test_customer_hitting_admin_route_is_403(client, db):
     make_user(db, "cust@example.com", UserRole.customer)
     make_user(db, "admin@example.com", UserRole.admin)
-    assert client.get("/api/_test/admin-only", headers=login(client, "cust@example.com")).status_code == 403
-    assert client.get("/api/_test/admin-only", headers=login(client, "admin@example.com")).status_code == 200
+    assert client.get("/api/admin/vendors", headers=login(client, "cust@example.com")).status_code == 403
+    assert client.get("/api/admin/vendors", headers=login(client, "admin@example.com")).status_code == 200
 
 
 def test_vendor_registration_starts_pending_and_gets_403(client):
@@ -79,15 +64,15 @@ def test_vendor_registration_starts_pending_and_gets_403(client):
     assert res.status_code == 201
     assert res.json()["vendor"]["status"] == "pending"
 
-    res = client.get("/api/_test/vendor-only", headers=login(client, "vik@example.com"))
+    res = client.get("/api/vendor/products", headers=login(client, "vik@example.com"))
     assert res.status_code == 403
     assert res.json() == {"detail": "Your store is awaiting admin approval", "code": "VENDOR_PENDING"}
 
 
 def test_approved_vendor_passes_vendor_check(client, db):
     make_user(db, "shop@example.com", UserRole.vendor, store="Sharma Kirana Store", status=VendorStatus.approved)
-    res = client.get("/api/_test/vendor-only", headers=login(client, "shop@example.com"))
-    assert res.status_code == 200 and res.json()["store"] == "Sharma Kirana Store"
+    res = client.get("/api/vendor/products", headers=login(client, "shop@example.com"))
+    assert res.status_code == 200 and res.json() == []
 
 
 def test_login_rate_limit(client, db):
