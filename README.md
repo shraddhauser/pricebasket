@@ -176,8 +176,24 @@ Output is saved to `backend/scripts/output/` (ignored by git).
 
 ## Deployment
 
-Backend on Render, frontend on Vercel, database on Supabase. Secrets are set only in those
-dashboards. Live URLs are added here once deployed.
+Backend on Render, frontend on Vercel, database on Supabase. **Secrets are set only in those
+dashboards**, never in the repository. Live URLs are added here once deployed.
+
+1. **Supabase** — create a project → *Connect* → copy the **Session pooler** connection string
+   (`postgresql://...:5432/postgres`). Paste it only into Render's `DATABASE_URL`.
+2. **Render** — *New → Blueprint* → select this repo (uses [`render.yaml`](render.yaml)). Fill in the
+   secret values it asks for (`DATABASE_URL`, `JWT_SECRET`, `CORS_ORIGINS`, `SEED_*_PASSWORD`).
+   After the first deploy, open the service's *Shell* and run `python -m scripts.seed` once.
+   Check `https://<render-url>/api/health` and `/docs`.
+3. **Vercel** — *Add New → Project* → this repo, **Root Directory `frontend`** (Vite is detected;
+   [`frontend/vercel.json`](frontend/vercel.json) makes page refreshes on `/shop`, `/admin`... work).
+   Set `VITE_API_URL=https://<render-url>` and deploy.
+4. Put the Vercel URL into Render's `CORS_ORIGINS` and redeploy the API.
+5. Smoke test in an incognito window with all three roles.
+
+Notes: the free Render instance sleeps when idle (first request takes ~30 s). The API must run with
+one worker because the price scheduler lives inside it. With `ENVIRONMENT=production` the API
+refuses to start if `JWT_SECRET` is missing or still `change-me`.
 
 ---
 

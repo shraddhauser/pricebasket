@@ -1,0 +1,37 @@
+# Render Blueprint for the PriceBasket API (New + > Blueprint > pick this repo).
+# Secret values are NOT stored here: "sync: false" makes Render ask for them in its dashboard.
+services:
+  - type: web
+    name: pricebasket-api
+    runtime: python
+    rootDir: backend
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    # One worker on purpose: the price scheduler runs inside the API process.
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 1
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.11
+      - key: ENVIRONMENT
+        value: production
+      - key: DATABASE_URL        # Supabase Postgres connection string
+        sync: false
+      - key: JWT_SECRET          # python -c "import secrets;print(secrets.token_urlsafe(48))"
+        sync: false
+      - key: JWT_EXPIRE_MINUTES
+        value: "60"
+      - key: CORS_ORIGINS        # your Vercel URL, e.g. https://pricebasket.vercel.app
+        sync: false
+      - key: ENABLE_LIVE_SCRAPING
+        value: "false"
+      - key: ENABLE_SCHEDULER
+        value: "true"
+      - key: REFRESH_INTERVAL_MINUTES
+        value: "30"
+      - key: SEED_ADMIN_PASSWORD
+        sync: false
+      - key: SEED_VENDOR_PASSWORD
+        sync: false
+      - key: SEED_CUSTOMER_PASSWORD
+        sync: false
