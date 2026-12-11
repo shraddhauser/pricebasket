@@ -173,3 +173,69 @@ def price_history(db: Session, product_id: int, days: int = 7) -> list[dict]:
 def last_refreshed_at(db: Session) -> datetime | None:
     latest = db.scalar(select(func.max(ProductPrice.scraped_at)))
     return as_utc(latest) if latest else None
+
+
+def basket_totals(db: Session, items: list[tuple[int, int]]) -> dict:
+    """Total cost of a whole basket on each platform, including that platform's delivery fee.
+
+    items = [(product_id, quantity)]. Rules:
+    - a line counts only if the platform lists the product AND it is in stock;
+      otherwise the item is reported in that platform's `missing` list.
+    - only platforms that have every item ("complete") can be the cheapest; if no
+      platform has everything there is no winner and the UI says so.
+    """
+    quantities: dict[int, int] = {}
+    for product_id, quantity in items:  # merge duplicate lines
+        quantities[product_id] = quantities.get(product_id, 0) + quantity
+    products = {p.id: p for p in db.scalars(select(Product).where(Product.id.in_(quantities))).all()}
+    unknown = [pid for pid in quantities if pid not in products]
+    rows_by_product = latest_price_rows(db, list(products))
+    platforms = db.scalars(select(Platform).where(Platform.is_active.is_(True)).order_by(Platform.name)).all()
+
+    results = []
+    for platform in platforms:
+        lines, missing, items_total = [], [], Decimal("0")
+        for pid, product in products.items():
+            row = next((r for r in rows_by_product.get(pid, []) if r.platform_id == platform.id), None)
+            if row is None or not row.in_stock:
+                missing.append(product.name)
+                continue
+            line_total = row.price * quantities[pid]
+            items_total += line_total
+            lines.append(
+                {
+                    "product_id": pid,
+                    "name": product.name,
+                    "quantity": quantities[pid],
+                    "unit_price": row.price,
+                    "line_total": line_total,
+                }
+            )
+        results.append(
+            {
+                "platform": platform.name,
+                "platform_slug": platform.slug,
+                "delivery_fee": platform.delivery_fee,
+                "items_total": items_total,
+                "grand_total": items_total + (platform.delivery_fee if lines else Decimal("0")),
+                "available_count": len(lines),
+                "missing": missing,
+                "is_complete": not missing and bool(lines),
+                "is_cheapest": False,
+                "lines": lines,
+            }
+        )
+
+    complete = [r for r in results if r["is_complete"]]
+    cheapest = min((r["grand_total"] for r in complete), default=None)
+    for r in complete:
+        r["is_cheapest"] = r["grand_total"] == cheapest
+    # complete platforms first (cheapest first), then by how much of the basket they have
+    results.sort(key=lambda r: (not r["is_complete"], -r["available_count"], r["grand_total"]))
+    return {
+        "item_count": len(products),
+        "unknown_product_ids": unknown,
+        "cheapest_total": cheapest,
+        "savings_vs_costliest": (max(r["grand_total"] for r in complete) - cheapest) if complete else None,
+        "platforms": results,
+    }

@@ -367,6 +367,44 @@ class HistorySeries(BaseModel):
     points: list[HistoryPoint]
 
 
+class BasketItemIn(BaseModel):
+    product_id: int
+    quantity: int = Field(1, ge=1, le=20)
+
+
+class BasketIn(BaseModel):
+    items: list[BasketItemIn] = Field(..., min_length=1, max_length=30)
+
+
+class BasketLineOut(BaseModel):
+    product_id: int
+    name: str
+    quantity: int
+    unit_price: Money
+    line_total: Money
+
+
+class BasketPlatformOut(BaseModel):
+    platform: str
+    platform_slug: str
+    delivery_fee: Money
+    items_total: Money
+    grand_total: Money
+    available_count: int
+    missing: list[str]
+    is_complete: bool
+    is_cheapest: bool
+    lines: list[BasketLineOut]
+
+
+class BasketOut(BaseModel):
+    item_count: int
+    unknown_product_ids: list[int]
+    cheapest_total: Money | None
+    savings_vs_costliest: Money | None
+    platforms: list[BasketPlatformOut]
+
+
 class MatchReviewOut(BaseModel):
     id: int
     platform: str

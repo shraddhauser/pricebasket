@@ -1,4 +1,4 @@
-"""Public price-comparison routes: search across platforms, platform list, price history."""
+"""Public price-comparison routes: search across platforms, platform list, price history, basket totals."""
 
 from decimal import Decimal
 from typing import Literal
@@ -11,7 +11,7 @@ from app.config import get_settings
 from app.database import get_db
 from app.errors import NotFound
 from app.models import Platform, Product
-from app.schemas import CompareResponse, HistorySeries, PlatformOut
+from app.schemas import BasketIn, BasketOut, CompareResponse, HistorySeries, PlatformOut
 from app.services import pricing
 
 router = APIRouter(prefix="/api/compare", tags=["compare"])
@@ -47,3 +47,9 @@ def product_history(product_id: int, days: int = Query(7, ge=1, le=90), db: Sess
     if db.get(Product, product_id) is None:
         raise NotFound("Product not found", "PRODUCT_NOT_FOUND")
     return pricing.price_history(db, product_id, days)
+
+
+@router.post("/basket", response_model=BasketOut)
+def basket(body: BasketIn, db: Session = Depends(get_db)):
+    """Total for a whole basket on each platform, delivery fee included. Read-only, so no login needed."""
+    return pricing.basket_totals(db, [(i.product_id, i.quantity) for i in body.items])
