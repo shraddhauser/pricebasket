@@ -213,7 +213,7 @@ dashboards**, never in the repository. Live URLs are added here once deployed.
    (`postgresql://...:5432/postgres`). Paste it only into Render's `DATABASE_URL`.
 2. **Render** — *New → Blueprint* → select this repo (uses [`render.yaml`](render.yaml)). Fill in the
    secret values it asks for (`DATABASE_URL`, `JWT_SECRET`, `CORS_ORIGINS`, `SEED_*_PASSWORD`).
-   After the first deploy, open the service's *Shell* and run `python -m scripts.seed` once.
+   The start command runs the idempotent seed before the API starts (the free plan has no Shell).
    Check `https://<render-url>/api/health` and `/docs`.
 3. **Vercel** — *Add New → Project* → this repo, **Root Directory `frontend`** (Vite is detected;
    [`frontend/vercel.json`](frontend/vercel.json) makes page refreshes on `/shop`, `/admin`... work).
