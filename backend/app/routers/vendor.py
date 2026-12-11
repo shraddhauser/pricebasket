@@ -6,14 +6,15 @@ vendor's product or order item returns 404, never someone else's data.
 from decimal import Decimal
 
 from fastapi import APIRouter, Depends, Response
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.deps import get_approved_vendor, get_vendor_any_status
 from app.errors import BadRequest, NotFound
-from app.models import Category, Inventory, OrderItem, Product, Vendor
+from app.models import Category, Commission, Inventory, OrderItem, Product, SettlementStatus, Vendor
 from app.schemas import (
+    EarningsOut,
     ItemStatusIn,
     ProductOut,
     VendorOrderItemOut,
@@ -110,3 +111,22 @@ def my_order_items(vendor: Vendor = Depends(get_vendor_any_status), db: Session 
 def change_item_status(item_id: int, body: ItemStatusIn, vendor: Vendor = Depends(get_approved_vendor),
                        db: Session = Depends(get_db)):
     return vendor_order_item_out(update_item_status(db, vendor, item_id, body.status))
+
+
+@router.get("/earnings", response_model=EarningsOut)
+def my_earnings(vendor: Vendor = Depends(get_vendor_any_status), db: Session = Depends(get_db)):
+    def total(column, status=None):
+        query = select(func.coalesce(func.sum(column), 0)).where(Commission.vendor_id == vendor.id)
+        if status is not None:
+            query = query.where(Commission.settlement_status == status)
+        return Decimal(db.scalar(query))
+
+    orders_count = db.scalar(select(func.count(Commission.id)).where(Commission.vendor_id == vendor.id))
+    return {
+        "store_name": vendor.store_name, "commission_rate": vendor.commission_rate,
+        "gross": total(Commission.gross_amount), "commission": total(Commission.commission_amount),
+        "payout": total(Commission.vendor_payout),
+        "settled": total(Commission.vendor_payout, SettlementStatus.settled),
+        "pending": total(Commission.vendor_payout, SettlementStatus.pending),
+        "orders_count": orders_count,
+    }
