@@ -1,0 +1,31 @@
+"""FastAPI application factory: settings, CORS and routers."""
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.config import get_settings
+
+
+def create_app() -> FastAPI:
+    settings = get_settings()
+    app = FastAPI(
+        title="PriceBasket API",
+        description="Quick-commerce price comparison + multi-vendor marketplace",
+        version="1.0.0",
+    )
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origin_list,
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+
+    @app.get("/api/health", tags=["health"])
+    def health():
+        """Uptime check used by Render and by the frontend status badge."""
+        return {"status": "ok"}
+
+    return app
+
+
+app = create_app()
