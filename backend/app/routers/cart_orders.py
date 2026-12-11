@@ -1,4 +1,5 @@
 """Customer order routes: checkout and order history. The cart itself lives in the browser."""
+
 from fastapi import APIRouter, Depends
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -22,6 +23,7 @@ def place_order(body: CheckoutIn, user: User = Depends(customer_only), db: Sessi
 
 @router.get("/me", response_model=list[OrderOut])
 def my_orders(user: User = Depends(customer_only), db: Session = Depends(get_db)):
-    orders = db.scalars(select(Order).where(Order.customer_id == user.id).order_by(Order.created_at.desc(),
-                                                                                   Order.id.desc())).all()
+    orders = db.scalars(
+        select(Order).where(Order.customer_id == user.id).order_by(Order.created_at.desc(), Order.id.desc())
+    ).all()
     return [order_out(o) for o in orders]

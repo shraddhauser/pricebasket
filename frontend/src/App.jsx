@@ -34,7 +34,9 @@ function NotFound() {
   return (
     <div className="py-16 text-center">
       <h1 className="text-2xl font-bold">Page not found</h1>
-      <Link to="/" className="mt-3 inline-block text-green-700 hover:underline">Go to price comparison</Link>
+      <Link to="/" className="mt-3 inline-block text-green-700 hover:underline">
+        Go to price comparison
+      </Link>
     </div>
   )
 }
@@ -51,11 +53,39 @@ export default function App() {
                 <Route path="/shop" element={<ShopPage />} />
                 <Route path="/product/:id" element={<ProductPage />} />
                 <Route path="/cart" element={<CartPage />} />
-                <Route path="/checkout" element={<ProtectedRoute roles={['customer']}><CheckoutPage /></ProtectedRoute>} />
-                <Route path="/orders" element={<ProtectedRoute roles={['customer']}><OrdersPage /></ProtectedRoute>} />
+                <Route
+                  path="/checkout"
+                  element={
+                    <ProtectedRoute roles={['customer']}>
+                      <CheckoutPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/orders"
+                  element={
+                    <ProtectedRoute roles={['customer']}>
+                      <OrdersPage />
+                    </ProtectedRoute>
+                  }
+                />
                 <Route path="/sell" element={<SellPage />} />
-                <Route path="/vendor" element={<ProtectedRoute roles={['vendor']}><VendorDashboard /></ProtectedRoute>} />
-                <Route path="/admin" element={<ProtectedRoute roles={['admin']}><AdminDashboard /></ProtectedRoute>} />
+                <Route
+                  path="/vendor"
+                  element={
+                    <ProtectedRoute roles={['vendor']}>
+                      <VendorDashboard />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/admin"
+                  element={
+                    <ProtectedRoute roles={['admin']}>
+                      <AdminDashboard />
+                    </ProtectedRoute>
+                  }
+                />
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/register" element={<RegisterPage />} />
                 <Route path="*" element={<NotFound />} />

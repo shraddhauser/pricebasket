@@ -18,13 +18,17 @@ export default function ShopPage() {
   const queryString = params.toString()
 
   useEffect(() => {
-    api.get('/categories').then((r) => setCategories(r.data)).catch(() => {})
+    api
+      .get('/categories')
+      .then((r) => setCategories(r.data))
+      .catch(() => {})
   }, [])
 
   useEffect(() => {
     setLoading(true)
     setError('')
-    api.get(`/products?${queryString}`)
+    api
+      .get(`/products?${queryString}`)
       .then((r) => setData(r.data))
       .catch((e) => setError(errorMessage(e)))
       .finally(() => setLoading(false))
@@ -45,18 +49,41 @@ export default function ShopPage() {
       </div>
 
       <div className="mb-5 flex flex-col gap-3 sm:flex-row">
-        <form className="flex flex-1 gap-2" onSubmit={(e) => { e.preventDefault(); update({ q: searchText.trim() }) }}>
-          <input className={inputClass} placeholder="Search products or brands" aria-label="Search products"
-            value={searchText} onChange={(e) => setSearchText(e.target.value)} />
+        <form
+          className="flex flex-1 gap-2"
+          onSubmit={(e) => {
+            e.preventDefault()
+            update({ q: searchText.trim() })
+          }}
+        >
+          <input
+            className={inputClass}
+            placeholder="Search products or brands"
+            aria-label="Search products"
+            value={searchText}
+            onChange={(e) => setSearchText(e.target.value)}
+          />
           <button className={buttonClass}>Search</button>
         </form>
-        <select aria-label="Category" className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm"
-          value={params.get('category') || ''} onChange={(e) => update({ category: e.target.value })}>
+        <select
+          aria-label="Category"
+          className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm"
+          value={params.get('category') || ''}
+          onChange={(e) => update({ category: e.target.value })}
+        >
           <option value="">All categories</option>
-          {categories.map((c) => <option key={c.id} value={c.slug}>{c.name}</option>)}
+          {categories.map((c) => (
+            <option key={c.id} value={c.slug}>
+              {c.name}
+            </option>
+          ))}
         </select>
-        <select aria-label="Sort" className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm"
-          value={params.get('sort') || 'newest'} onChange={(e) => update({ sort: e.target.value })}>
+        <select
+          aria-label="Sort"
+          className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm"
+          value={params.get('sort') || 'newest'}
+          onChange={(e) => update({ sort: e.target.value })}
+        >
           <option value="newest">Newest</option>
           <option value="price_asc">Price: low to high</option>
           <option value="price_desc">Price: high to low</option>
@@ -66,7 +93,9 @@ export default function ShopPage() {
 
       {loading && (
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-          {Array.from({ length: 8 }, (_, i) => <div key={i} className="h-64 animate-pulse rounded-xl bg-gray-200" />)}
+          {Array.from({ length: 8 }, (_, i) => (
+            <div key={i} className="h-64 animate-pulse rounded-xl bg-gray-200" />
+          ))}
         </div>
       )}
       {!loading && error && <ErrorState message={error} onRetry={() => setParams(new URLSearchParams(params))} />}
@@ -76,7 +105,9 @@ export default function ShopPage() {
       {!loading && !error && data?.items.length > 0 && (
         <>
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-            {data.items.map((p) => <ProductCard key={p.id} product={p} />)}
+            {data.items.map((p) => (
+              <ProductCard key={p.id} product={p} />
+            ))}
           </div>
           <Pagination page={data.page} pages={data.pages} onChange={(page) => update({ page: String(page) })} />
         </>
@@ -104,7 +135,13 @@ function ProductCard({ product: p }) {
       </Link>
       {p.in_stock ? (
         canBuy && (
-          <button className={`${buttonClass} mt-2 w-full`} onClick={() => { add(p); toast(`Added ${p.name} to cart`) }}>
+          <button
+            className={`${buttonClass} mt-2 w-full`}
+            onClick={() => {
+              add(p)
+              toast(`Added ${p.name} to cart`)
+            }}
+          >
             Add to cart
           </button>
         )

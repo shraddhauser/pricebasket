@@ -36,16 +36,37 @@ export default function RegisterPage() {
   return (
     <AuthCard title="Create your account">
       <form onSubmit={onSubmit} className="space-y-4">
-        <Field label="Full name"><input required minLength={2} className={inputClass} value={form.name} onChange={set('name')} /></Field>
-        <Field label="Email"><input type="email" required className={inputClass} value={form.email} onChange={set('email')} /></Field>
-        <Field label="Password" hint="At least 8 characters">
-          <input type="password" required minLength={8} autoComplete="new-password" className={inputClass} value={form.password} onChange={set('password')} />
+        <Field label="Full name">
+          <input required minLength={2} className={inputClass} value={form.name} onChange={set('name')} />
         </Field>
-        {error && <p className="text-sm text-red-600" role="alert">{error}</p>}
-        <button disabled={busy} className={`${buttonClass} w-full`}>{busy ? 'Creating...' : 'Create account'}</button>
+        <Field label="Email">
+          <input type="email" required className={inputClass} value={form.email} onChange={set('email')} />
+        </Field>
+        <Field label="Password" hint="At least 8 characters">
+          <input
+            type="password"
+            required
+            minLength={8}
+            autoComplete="new-password"
+            className={inputClass}
+            value={form.password}
+            onChange={set('password')}
+          />
+        </Field>
+        {error && (
+          <p className="text-sm text-red-600" role="alert">
+            {error}
+          </p>
+        )}
+        <button disabled={busy} className={`${buttonClass} w-full`}>
+          {busy ? 'Creating...' : 'Create account'}
+        </button>
       </form>
       <p className="mt-4 text-center text-sm text-gray-600">
-        Already have an account? <Link to="/login" className="text-green-700 hover:underline">Log in</Link>
+        Already have an account?{' '}
+        <Link to="/login" className="text-green-700 hover:underline">
+          Log in
+        </Link>
       </p>
     </AuthCard>
   )

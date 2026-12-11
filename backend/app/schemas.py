@@ -2,6 +2,7 @@
 
 Response models never include password or password_hash.
 """
+
 from datetime import datetime
 from decimal import Decimal
 from typing import Annotated

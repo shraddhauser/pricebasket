@@ -1,4 +1,5 @@
 """Public price-comparison routes: search across platforms, platform list, price history."""
+
 from decimal import Decimal
 from typing import Literal
 
@@ -27,8 +28,13 @@ def compare_search(
     db: Session = Depends(get_db),
 ):
     results = pricing.search(db, q, platform, in_stock, min_price, max_price, sort)
-    return {"query": q, "count": len(results), "refresh_interval_minutes": get_settings().refresh_interval_minutes,
-            "last_refreshed_at": pricing.last_refreshed_at(db), "results": results}
+    return {
+        "query": q,
+        "count": len(results),
+        "refresh_interval_minutes": get_settings().refresh_interval_minutes,
+        "last_refreshed_at": pricing.last_refreshed_at(db),
+        "results": results,
+    }
 
 
 @router.get("/platforms", response_model=list[PlatformOut])

@@ -4,6 +4,7 @@ Same approach and the same compliance rules as BlinkitAdapter (robots.txt, 3-5 s
 stop on 403/CAPTCHA, never bypass). Zepto's search API reports prices in paise, so they
 are divided by 100. Field names must be verified against a live payload before use.
 """
+
 from decimal import Decimal
 
 from app.scraping.base import PlaywrightJsonAdapter, RawListing, to_decimal
@@ -30,6 +31,11 @@ class ZeptoAdapter(PlaywrightJsonAdapter):
         pack = item.get("packsize") or item.get("unitQuantity") or ""
         full_name = f"{name} {pack}".strip() if pack and str(pack).lower() not in name.lower() else name
         return RawListing(
-            name=full_name, price=price, mrp=paise_to_rupees(item.get("mrp")),
-            in_stock=not item.get("outOfStock", False), image_url=None, url=None, delivery_eta_min=None,
+            name=full_name,
+            price=price,
+            mrp=paise_to_rupees(item.get("mrp")),
+            in_stock=not item.get("outOfStock", False),
+            image_url=None,
+            url=None,
+            delivery_eta_min=None,
         )

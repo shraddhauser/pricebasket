@@ -8,6 +8,7 @@ link, a polite delay, and output saved to scripts/output/quotes.json.
 Run from backend/:  python -m scripts.demo_playwright [max_pages]
 (first time: `playwright install chromium`)
 """
+
 import json
 import logging
 import sys
@@ -30,11 +31,15 @@ log = logging.getLogger("demo_playwright")
 def parse_quotes(rendered_html: str, page_url: str) -> tuple[list[dict], str | None]:
     """Parse the browser-rendered HTML (selectors isolated here)."""
     soup = BeautifulSoup(rendered_html, "html.parser")
-    quotes = [{
-        "text": q.select_one("span.text").get_text(strip=True),
-        "author": q.select_one("small.author").get_text(strip=True),
-        "tags": [t.get_text(strip=True) for t in q.select("a.tag")],
-    } for q in soup.select("div.quote") if q.select_one("span.text") and q.select_one("small.author")]
+    quotes = [
+        {
+            "text": q.select_one("span.text").get_text(strip=True),
+            "author": q.select_one("small.author").get_text(strip=True),
+            "tags": [t.get_text(strip=True) for t in q.select("a.tag")],
+        }
+        for q in soup.select("div.quote")
+        if q.select_one("span.text") and q.select_one("small.author")
+    ]
     next_link = soup.select_one("li.next a")
     return quotes, urljoin(page_url, next_link["href"]) if next_link else None
 

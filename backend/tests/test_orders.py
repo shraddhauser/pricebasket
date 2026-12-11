@@ -1,4 +1,5 @@
 """Marketplace tests: checkout splitting, commission maths, stock checks, ownership, statuses, settlement."""
+
 from decimal import Decimal
 
 from sqlalchemy import func, select
@@ -23,8 +24,11 @@ def setup_two_vendors(db):
 
 
 def checkout(client, headers, items, method="cod"):
-    return client.post("/api/orders/checkout", headers=headers,
-                       json={"items": items, "shipping_address": ADDRESS, "payment_method": method})
+    return client.post(
+        "/api/orders/checkout",
+        headers=headers,
+        json={"items": items, "shipping_address": ADDRESS, "payment_method": method},
+    )
 
 
 def test_commission_maths():
@@ -37,8 +41,9 @@ def test_checkout_with_two_vendors_splits_and_creates_two_commissions(client, db
     va, vb, pa, pb, _ = setup_two_vendors(db)
     headers = login(client, "cust@example.com")
     # Rs 500 from A (2 x 250) + Rs 300 from B (2 x 150)
-    res = checkout(client, headers, [{"product_id": pa.id, "quantity": 2}, {"product_id": pb.id, "quantity": 2}],
-                   method="mock_upi")
+    res = checkout(
+        client, headers, [{"product_id": pa.id, "quantity": 2}, {"product_id": pb.id, "quantity": 2}], method="mock_upi"
+    )
     assert res.status_code == 201, res.text
     order = res.json()
     assert order["total"] == 800.0 and order["status"] == "placed"
@@ -48,9 +53,15 @@ def test_checkout_with_two_vendors_splits_and_creates_two_commissions(client, db
     rows = {c.vendor_id: c for c in db.scalars(select(Commission)).all()}
     assert len(rows) == 2
     assert (rows[va.id].gross_amount, rows[va.id].commission_amount, rows[va.id].vendor_payout) == (
-        Decimal("500.00"), Decimal("50.00"), Decimal("450.00"))
+        Decimal("500.00"),
+        Decimal("50.00"),
+        Decimal("450.00"),
+    )
     assert (rows[vb.id].gross_amount, rows[vb.id].commission_amount, rows[vb.id].vendor_payout) == (
-        Decimal("300.00"), Decimal("24.00"), Decimal("276.00"))
+        Decimal("300.00"),
+        Decimal("24.00"),
+        Decimal("276.00"),
+    )
     # platform earns 50 + 24 = 74
     assert sum(r.commission_amount for r in rows.values()) == Decimal("74.00")
     # stock decremented
@@ -83,15 +94,25 @@ def test_vendor_cannot_edit_another_vendors_product(client, db):
 def test_vendor_product_crud_and_price_rule(client, db):
     _, _, _, _, cat = setup_two_vendors(db)
     headers = login(client, "a@example.com")
-    body = {"name": "Toor Dal 1kg", "brand": "Local", "quantity_value": 1, "quantity_unit": "kg",
-            "category_id": cat.id, "price": 120, "mrp": 140, "stock": 9}
+    body = {
+        "name": "Toor Dal 1kg",
+        "brand": "Local",
+        "quantity_value": 1,
+        "quantity_unit": "kg",
+        "category_id": cat.id,
+        "price": 120,
+        "mrp": 140,
+        "stock": 9,
+    }
     res = client.post("/api/vendor/products", headers=headers, json=body)
     assert res.status_code == 201 and res.json()["stock"] == 9 and res.json()["discount_pct"] == 14.3
     pid = res.json()["id"]
 
     assert client.post("/api/vendor/products", headers=headers, json={**body, "price": 200}).status_code == 422
-    assert client.put(f"/api/vendor/products/{pid}", headers=headers, json={"price": 150}).json()["code"] == \
-        "PRICE_ABOVE_MRP"
+    assert (
+        client.put(f"/api/vendor/products/{pid}", headers=headers, json={"price": 150}).json()["code"]
+        == "PRICE_ABOVE_MRP"
+    )
     res = client.put(f"/api/vendor/products/{pid}", headers=headers, json={"price": 110, "stock": 4})
     assert res.json()["price"] == 110.0 and res.json()["stock"] == 4
     assert client.delete(f"/api/vendor/products/{pid}", headers=headers).status_code == 204
@@ -117,8 +138,10 @@ def test_each_vendor_sees_only_its_items_and_status_flow(client, db):
     item_a, item_b = items_a[0]["id"], client.get("/api/vendor/orders", headers=hb).json()[0]["id"]
 
     # Vendor B cannot touch Vendor A's item
-    assert client.patch(f"/api/vendor/order-items/{item_a}/status", headers=hb,
-                        json={"status": "confirmed"}).status_code == 404
+    assert (
+        client.patch(f"/api/vendor/order-items/{item_a}/status", headers=hb, json={"status": "confirmed"}).status_code
+        == 404
+    )
     # skipping a step is not allowed
     res = client.patch(f"/api/vendor/order-items/{item_a}/status", headers=ha, json={"status": "delivered"})
     assert res.status_code == 400 and res.json()["code"] == "INVALID_STATUS_TRANSITION"
@@ -137,12 +160,17 @@ def test_each_vendor_sees_only_its_items_and_status_flow(client, db):
 
 def test_cancel_restores_stock_and_adjusts_commission(client, db):
     va, _, pa, pb, _ = setup_two_vendors(db)
-    checkout(client, login(client, "cust@example.com"),
-             [{"product_id": pa.id, "quantity": 3}, {"product_id": pb.id, "quantity": 1}])
+    checkout(
+        client,
+        login(client, "cust@example.com"),
+        [{"product_id": pa.id, "quantity": 3}, {"product_id": pb.id, "quantity": 1}],
+    )
     ha = login(client, "a@example.com")
     item_a = client.get("/api/vendor/orders", headers=ha).json()[0]["id"]
-    assert client.patch(f"/api/vendor/order-items/{item_a}/status", headers=ha,
-                        json={"status": "cancelled"}).status_code == 200
+    assert (
+        client.patch(f"/api/vendor/order-items/{item_a}/status", headers=ha, json={"status": "cancelled"}).status_code
+        == 200
+    )
 
     db.expire_all()
     assert db.scalar(select(Inventory.quantity).where(Inventory.product_id == pa.id)) == 10
@@ -156,14 +184,19 @@ def test_admin_vendor_approval_settlement_and_orders(client, db):
     pending = make_user(db, "new@example.com", UserRole.vendor, store="New Store", status="pending").vendor
     admin = login(client, "admin@example.com")
 
-    assert [v["store_name"] for v in client.get("/api/admin/vendors?status=pending", headers=admin).json()] == \
-        ["New Store"]
-    res = client.patch(f"/api/admin/vendors/{pending.id}", headers=admin,
-                       json={"status": "approved", "commission_rate": 12.5})
+    assert [v["store_name"] for v in client.get("/api/admin/vendors?status=pending", headers=admin).json()] == [
+        "New Store"
+    ]
+    res = client.patch(
+        f"/api/admin/vendors/{pending.id}", headers=admin, json={"status": "approved", "commission_rate": 12.5}
+    )
     assert res.json()["status"] == "approved" and res.json()["commission_rate"] == 12.5
 
-    checkout(client, login(client, "cust@example.com"),
-             [{"product_id": pa.id, "quantity": 2}, {"product_id": pb.id, "quantity": 2}])
+    checkout(
+        client,
+        login(client, "cust@example.com"),
+        [{"product_id": pa.id, "quantity": 2}, {"product_id": pb.id, "quantity": 2}],
+    )
     orders = client.get("/api/admin/orders", headers=admin).json()
     assert len(orders[0]["commissions"]) == 2
 
@@ -186,8 +219,10 @@ def test_admin_categories_crud(client, db):
     assert res.status_code == 201 and res.json()["slug"] == "beverages"
     assert client.post("/api/admin/categories", headers=admin, json={"name": "beverages"}).status_code == 409
     cid = res.json()["id"]
-    assert client.put(f"/api/admin/categories/{cid}", headers=admin, json={"name": "Cold Drinks"}).json()["slug"] == \
-        "cold-drinks"
+    assert (
+        client.put(f"/api/admin/categories/{cid}", headers=admin, json={"name": "Cold Drinks"}).json()["slug"]
+        == "cold-drinks"
+    )
     assert client.delete(f"/api/admin/categories/{cid}", headers=admin).status_code == 204
 
 

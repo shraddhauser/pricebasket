@@ -1,4 +1,5 @@
 """Auth routes: customer signup, vendor signup, login and current user."""
+
 from fastapi import APIRouter, Depends
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -37,8 +38,9 @@ def register_vendor(body: VendorRegisterIn, db: Session = Depends(get_db)):
     if db.scalar(select(Vendor.id).where(Vendor.store_name == body.store_name.strip())):
         raise Conflict("A store with this name already exists", "STORE_NAME_TAKEN")
     user = User(name=body.name, email=body.email, password_hash=hash_password(body.password), role=UserRole.vendor)
-    user.vendor = Vendor(store_name=body.store_name.strip(), phone=body.phone, gstin=body.gstin,
-                         status=VendorStatus.pending)
+    user.vendor = Vendor(
+        store_name=body.store_name.strip(), phone=body.phone, gstin=body.gstin, status=VendorStatus.pending
+    )
     db.add(user)
     db.commit()
     db.refresh(user)

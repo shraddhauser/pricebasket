@@ -1,4 +1,5 @@
 """Shared FastAPI dependencies: current user, role checks and approved-vendor check."""
+
 import jwt
 from fastapi import Depends
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer

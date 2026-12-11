@@ -17,7 +17,11 @@ export function ToastProvider({ children }) {
       {children}
       <div className="fixed bottom-4 right-4 left-4 sm:left-auto z-50 flex flex-col gap-2" aria-live="polite">
         {toasts.map((t) => (
-          <div key={t.id} role="status" className={`${colors[t.type]} text-white px-4 py-3 rounded-lg shadow-lg text-sm sm:max-w-sm`}>
+          <div
+            key={t.id}
+            role="status"
+            className={`${colors[t.type]} text-white px-4 py-3 rounded-lg shadow-lg text-sm sm:max-w-sm`}
+          >
             {t.message}
           </div>
         ))}

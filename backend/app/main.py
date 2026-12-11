@@ -1,4 +1,5 @@
 """FastAPI application factory: settings, CORS, routers, and startup tasks (tables + price scheduler)."""
+
 import logging
 from contextlib import asynccontextmanager
 

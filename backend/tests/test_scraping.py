@@ -1,4 +1,5 @@
 """Scraping helper tests: retries, 403/CAPTCHA stop, 429 handling and the BS4 demo parser (offline)."""
+
 import pytest
 import requests
 
@@ -78,13 +79,22 @@ BOOKS_HTML = """
 
 def test_bs4_parser_and_next_page():
     books, next_url = parse_books_page(BOOKS_HTML, "https://books.toscrape.com/catalogue/page-1.html")
-    assert books == [{"title": "A Light in the Attic", "price_gbp": 51.77, "in_stock": True, "rating": 3,
-                      "url": "https://books.toscrape.com/catalogue/a-light-in-the-attic_1000/index.html"}]
+    assert books == [
+        {
+            "title": "A Light in the Attic",
+            "price_gbp": 51.77,
+            "in_stock": True,
+            "rating": 3,
+            "url": "https://books.toscrape.com/catalogue/a-light-in-the-attic_1000/index.html",
+        }
+    ]
     assert next_url == "https://books.toscrape.com/catalogue/page-2.html"
     assert parse_books_page("<html></html>", "https://x.test/")[1] is None
 
 
 def test_quotes_parser():
     html = '<div class="quote"><span class="text">Hi</span><small class="author">A</small><a class="tag">t</a></div>'
-    assert parse_quotes(html, "https://quotes.toscrape.com/js/") == ([{"text": "Hi", "author": "A", "tags": ["t"]}],
-                                                                     None)
+    assert parse_quotes(html, "https://quotes.toscrape.com/js/") == (
+        [{"text": "Hi", "author": "A", "tags": ["t"]}],
+        None,
+    )

@@ -1,4 +1,5 @@
 """Public marketplace routes: product listing (search, filter, sort, pagination), detail, categories."""
+
 import math
 from decimal import Decimal
 from typing import Literal
@@ -26,8 +27,11 @@ SORTS = {
 
 def marketplace_query():
     """Products customers can buy: active, sold by an approved vendor."""
-    return (select(Product).join(Vendor, Product.vendor_id == Vendor.id)
-            .where(Product.is_active.is_(True), Vendor.status == VendorStatus.approved))
+    return (
+        select(Product)
+        .join(Vendor, Product.vendor_id == Vendor.id)
+        .where(Product.is_active.is_(True), Vendor.status == VendorStatus.approved)
+    )
 
 
 @router.get("/products", response_model=ProductPage)
@@ -54,8 +58,13 @@ def list_products(
 
     total = db.scalar(select(func.count()).select_from(query.subquery()))
     rows = db.scalars(query.order_by(SORTS[sort], Product.id).offset((page - 1) * page_size).limit(page_size)).all()
-    return {"items": [product_out(p) for p in rows], "total": total, "page": page, "page_size": page_size,
-            "pages": page_count(total, page_size)}
+    return {
+        "items": [product_out(p) for p in rows],
+        "total": total,
+        "page": page,
+        "page_size": page_size,
+        "pages": page_count(total, page_size),
+    }
 
 
 def page_count(total: int, page_size: int) -> int:

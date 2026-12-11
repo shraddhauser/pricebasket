@@ -1,10 +1,13 @@
 """Auth tests: register, login, wrong password, role checks, pending vendor, no hash leaks."""
+
 from app.models import UserRole, VendorStatus
 from tests.conftest import TEST_PASSWORD, login, make_user
 
 
 def test_register_customer_and_login(client):
-    res = client.post("/api/auth/register", json={"name": "Asha", "email": "Asha@Example.com", "password": TEST_PASSWORD})
+    res = client.post(
+        "/api/auth/register", json={"name": "Asha", "email": "Asha@Example.com", "password": TEST_PASSWORD}
+    )
     assert res.status_code == 201
     body = res.json()
     assert body["email"] == "asha@example.com" and body["role"] == "customer"
@@ -57,10 +60,16 @@ def test_customer_hitting_admin_route_is_403(client, db):
 
 
 def test_vendor_registration_starts_pending_and_gets_403(client):
-    res = client.post("/api/auth/register-vendor", json={
-        "name": "Vikram", "email": "vik@example.com", "password": TEST_PASSWORD,
-        "store_name": "Green Valley Organics", "phone": "9876543210",
-    })
+    res = client.post(
+        "/api/auth/register-vendor",
+        json={
+            "name": "Vikram",
+            "email": "vik@example.com",
+            "password": TEST_PASSWORD,
+            "store_name": "Green Valley Organics",
+            "phone": "9876543210",
+        },
+    )
     assert res.status_code == 201
     assert res.json()["vendor"]["status"] == "pending"
 

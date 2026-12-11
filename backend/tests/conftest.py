@@ -3,6 +3,7 @@
 Environment variables are set BEFORE the app is imported, so tests never touch
 backend/.env or a real database, and the scheduler does not start.
 """
+
 import os
 
 os.environ.update(
@@ -45,8 +46,14 @@ def client():
         yield c
 
 
-def make_user(db, email: str, role: UserRole, store: str | None = None,
-              status: VendorStatus = VendorStatus.approved, commission_rate="10.00") -> User:
+def make_user(
+    db,
+    email: str,
+    role: UserRole,
+    store: str | None = None,
+    status: VendorStatus = VendorStatus.approved,
+    commission_rate="10.00",
+) -> User:
     user = User(name=email.split("@")[0].title(), email=email, role=role, password_hash=hash_password(TEST_PASSWORD))
     if store:
         user.vendor = Vendor(store_name=store, phone="9000000000", status=status, commission_rate=commission_rate)

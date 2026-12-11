@@ -8,6 +8,7 @@ Checkout in one database transaction:
     5. create one commission row per vendor
 If anything fails, the whole transaction is rolled back and nothing is saved.
 """
+
 import secrets
 from collections import defaultdict
 from datetime import datetime, timezone
@@ -85,16 +86,18 @@ def _reserve_stock(db: Session, product: Product, quantity: int) -> None:
     )
     if result.rowcount == 0:
         available = db.scalar(select(Inventory.quantity).where(Inventory.product_id == product.id)) or 0
-        raise Conflict(
-            f"Only {available} left of '{product.name}' (you asked for {quantity})", "OUT_OF_STOCK"
-        )
+        raise Conflict(f"Only {available} left of '{product.name}' (you asked for {quantity})", "OUT_OF_STOCK")
 
 
 def _create_payment(order: Order, method: PaymentMethod) -> Payment:
     """Mock payment: Mock UPI is paid instantly; COD is paid when the order is completed."""
     if method == PaymentMethod.mock_upi:
-        return Payment(method=method, amount=order.total, status=PaymentStatus.paid,
-                       transaction_ref=f"MOCKUPI-{secrets.token_hex(6).upper()}")
+        return Payment(
+            method=method,
+            amount=order.total,
+            status=PaymentStatus.paid,
+            transaction_ref=f"MOCKUPI-{secrets.token_hex(6).upper()}",
+        )
     return Payment(method=method, amount=order.total, status=PaymentStatus.pending)
 
 
@@ -110,22 +113,38 @@ def _create_commissions(order: Order) -> list[Commission]:
     for vendor_id, gross in gross_by_vendor.items():
         rate = vendors[vendor_id].commission_rate
         commission, payout = split_commission(gross, rate)
-        rows.append(Commission(vendor_id=vendor_id, gross_amount=money(gross), commission_rate=rate,
-                               commission_amount=commission, vendor_payout=payout))
+        rows.append(
+            Commission(
+                vendor_id=vendor_id,
+                gross_amount=money(gross),
+                commission_rate=rate,
+                commission_amount=commission,
+                vendor_payout=payout,
+            )
+        )
     return rows
 
 
 def checkout(db: Session, customer: User, body: CheckoutIn) -> Order:
     try:
-        order = Order(customer_id=customer.id, shipping_address=body.shipping_address.strip(),
-                      subtotal=Decimal(0), total=Decimal(0))
+        order = Order(
+            customer_id=customer.id,
+            shipping_address=body.shipping_address.strip(),
+            subtotal=Decimal(0),
+            total=Decimal(0),
+        )
         for product_id, quantity in _merge_cart(body).items():
             product = _load_sellable_product(db, product_id)
             _reserve_stock(db, product, quantity)
-            order.items.append(OrderItem(
-                product=product, vendor=product.vendor, quantity=quantity,
-                unit_price=product.price, line_total=money(product.price * quantity),
-            ))
+            order.items.append(
+                OrderItem(
+                    product=product,
+                    vendor=product.vendor,
+                    quantity=quantity,
+                    unit_price=product.price,
+                    line_total=money(product.price * quantity),
+                )
+            )
         order.subtotal = money(sum((i.line_total for i in order.items), Decimal(0)))
         order.total = order.subtotal  # marketplace delivery is free in this demo
         order.payment = _create_payment(order, body.payment_method)
@@ -164,8 +183,10 @@ def _recompute_vendor_commission(db: Session, order: Order, vendor_id: int) -> N
     row = db.scalar(select(Commission).where(Commission.order_id == order.id, Commission.vendor_id == vendor_id))
     if row is None or row.settlement_status == SettlementStatus.settled:
         return
-    gross = sum((i.line_total for i in order.items
-                 if i.vendor_id == vendor_id and i.status != OrderItemStatus.cancelled), Decimal(0))
+    gross = sum(
+        (i.line_total for i in order.items if i.vendor_id == vendor_id and i.status != OrderItemStatus.cancelled),
+        Decimal(0),
+    )
     row.gross_amount = money(gross)
     row.commission_amount, row.vendor_payout = split_commission(gross, row.commission_rate)
 
@@ -176,13 +197,17 @@ def update_item_status(db: Session, vendor: Vendor, item_id: int, new_status: Or
     if item is None:
         raise NotFound("Order item not found", "ORDER_ITEM_NOT_FOUND")
     if new_status not in ALLOWED_TRANSITIONS[item.status]:
-        raise BadRequest(f"Cannot change status from {item.status.value} to {new_status.value}",
-                         "INVALID_STATUS_TRANSITION")
+        raise BadRequest(
+            f"Cannot change status from {item.status.value} to {new_status.value}", "INVALID_STATUS_TRANSITION"
+        )
 
     item.status = new_status
     if new_status == OrderItemStatus.cancelled:
-        db.execute(update(Inventory).where(Inventory.product_id == item.product_id)
-                   .values(quantity=Inventory.quantity + item.quantity))  # restore stock
+        db.execute(
+            update(Inventory)
+            .where(Inventory.product_id == item.product_id)
+            .values(quantity=Inventory.quantity + item.quantity)
+        )  # restore stock
         _recompute_vendor_commission(db, item.order, vendor.id)
     recompute_order_status(item.order)
     db.commit()
@@ -195,8 +220,11 @@ def update_item_status(db: Session, vendor: Vendor, item_id: int, new_status: Or
 
 def settle_vendor(db: Session, vendor_id: int) -> int:
     """Mark all pending commission rows of a vendor as settled (real life: a bank payout)."""
-    rows = db.scalars(select(Commission).where(Commission.vendor_id == vendor_id,
-                                               Commission.settlement_status == SettlementStatus.pending)).all()
+    rows = db.scalars(
+        select(Commission).where(
+            Commission.vendor_id == vendor_id, Commission.settlement_status == SettlementStatus.pending
+        )
+    ).all()
     now = datetime.now(timezone.utc)
     for row in rows:
         row.settlement_status = SettlementStatus.settled

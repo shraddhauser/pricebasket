@@ -3,6 +3,7 @@
 All secrets live only in the environment. This module fails fast with a clear
 message if JWT_SECRET is missing, or still the placeholder value in production.
 """
+
 from functools import lru_cache
 
 from pydantic_settings import BaseSettings, SettingsConfigDict

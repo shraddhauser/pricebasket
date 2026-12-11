@@ -8,6 +8,7 @@ The JSON field names below are based on observed public search responses and mus
 re-checked against a live payload before use: platforms change them without notice.
 This is why parsing is isolated in parse_item().
 """
+
 from app.scraping.base import PlaywrightJsonAdapter, RawListing, to_decimal
 
 
@@ -27,6 +28,11 @@ class BlinkitAdapter(PlaywrightJsonAdapter):
         full_name = f"{name} {unit}".strip() if unit and unit.lower() not in name.lower() else name
         in_stock = not item.get("unavailable", False) and item.get("inventory", 1) != 0
         return RawListing(
-            name=full_name, price=price, mrp=to_decimal(item.get("mrp")), in_stock=bool(in_stock),
-            image_url=item.get("image_url"), url=None, delivery_eta_min=item.get("eta_in_mins"),
+            name=full_name,
+            price=price,
+            mrp=to_decimal(item.get("mrp")),
+            in_stock=bool(in_stock),
+            image_url=item.get("image_url"),
+            url=None,
+            delivery_eta_min=item.get("eta_in_mins"),
         )

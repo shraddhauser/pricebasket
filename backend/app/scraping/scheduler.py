@@ -3,6 +3,7 @@
 Runs inside the API process, so no extra server is needed. Note: run the API with a
 single worker, otherwise every worker would start its own scheduler.
 """
+
 import logging
 from datetime import datetime
 
@@ -28,8 +29,7 @@ def start_scheduler() -> None:
     global _scheduler
     minutes = get_settings().refresh_interval_minutes
     _scheduler = BackgroundScheduler(timezone="UTC")
-    _scheduler.add_job(_scheduled_refresh, "interval", minutes=minutes, id=JOB_ID,
-                       max_instances=1, coalesce=True)
+    _scheduler.add_job(_scheduled_refresh, "interval", minutes=minutes, id=JOB_ID, max_instances=1, coalesce=True)
     _scheduler.start()
     logger.info("Price refresh scheduled every %s minutes", minutes)
 

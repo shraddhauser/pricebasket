@@ -9,6 +9,7 @@ Four explainable steps:
                   score >= 85 -> match, 70-84 -> needs review, < 70 -> new product.
   4. Remember   - the pipeline stores the decision in product_matches (see pipeline.py).
 """
+
 import re
 from dataclasses import dataclass
 from decimal import Decimal
@@ -22,12 +23,24 @@ FILLER_WORDS = {"pouch", "pack", "packet", "fresh", "cup", "bottle", "combo"}
 
 # unit spelling -> (base unit, multiplier)
 UNITS = {
-    "g": ("g", 1), "gm": ("g", 1), "gms": ("g", 1), "gram": ("g", 1), "grams": ("g", 1),
-    "kg": ("g", 1000), "kgs": ("g", 1000),
+    "g": ("g", 1),
+    "gm": ("g", 1),
+    "gms": ("g", 1),
+    "gram": ("g", 1),
+    "grams": ("g", 1),
+    "kg": ("g", 1000),
+    "kgs": ("g", 1000),
     "ml": ("ml", 1),
-    "l": ("ml", 1000), "ltr": ("ml", 1000), "litre": ("ml", 1000), "litres": ("ml", 1000),
-    "liter": ("ml", 1000), "liters": ("ml", 1000),
-    "pc": ("pcs", 1), "pcs": ("pcs", 1), "piece": ("pcs", 1), "pieces": ("pcs", 1),
+    "l": ("ml", 1000),
+    "ltr": ("ml", 1000),
+    "litre": ("ml", 1000),
+    "litres": ("ml", 1000),
+    "liter": ("ml", 1000),
+    "liters": ("ml", 1000),
+    "pc": ("pcs", 1),
+    "pcs": ("pcs", 1),
+    "piece": ("pcs", 1),
+    "pieces": ("pcs", 1),
 }
 QUANTITY_RE = re.compile(r"(\d+(?:\.\d+)?)\s*(" + "|".join(sorted(UNITS, key=len, reverse=True)) + r")\b")
 
@@ -126,5 +139,6 @@ def match_listing(listing_name: str, candidates: list[Candidate]) -> MatchResult
         return MatchResult(product_id=None, score=0.0, decision="new")
     score, _, cand = best
     decision = decide(score)
-    return MatchResult(product_id=cand.product_id if decision != "new" else None, score=round(score, 2),
-                       decision=decision)
+    return MatchResult(
+        product_id=cand.product_id if decision != "new" else None, score=round(score, 2), decision=decision
+    )

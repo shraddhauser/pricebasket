@@ -1,4 +1,5 @@
 """Matcher tests, including the three cases required by the build plan."""
+
 from decimal import Decimal
 
 from app.scraping.matcher import Candidate, Quantity, extract_quantity, match_listing, name_score, normalise

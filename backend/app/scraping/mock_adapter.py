@@ -5,6 +5,7 @@ go out of stock (or come back), so "last updated" times and price changes are
 visible in the demo. It behaves exactly like a real adapter: search(query) in,
 RawListing objects out.
 """
+
 import json
 import random
 from decimal import ROUND_HALF_UP, Decimal
@@ -38,8 +39,7 @@ class MockAdapter(BaseAdapter):
         self.rng = rng or random.Random()
         data = load_mock_data()
         self.base_url = next(p["base_url"] for p in data["platforms"] if p["slug"] == platform_slug)
-        self.listings = [item["listings"][platform_slug] for item in data["items"]
-                         if platform_slug in item["listings"]]
+        self.listings = [item["listings"][platform_slug] for item in data["items"] if platform_slug in item["listings"]]
 
     def search(self, query: str, pincode: str) -> list[RawListing]:
         words = normalise(query).split()
@@ -58,7 +58,10 @@ class MockAdapter(BaseAdapter):
         elif not in_stock and self.rng.random() < RESTOCK_CHANCE:
             in_stock = True
         return RawListing(
-            name=base["name"], price=max(price, Decimal("1")), mrp=mrp, in_stock=in_stock,
+            name=base["name"],
+            price=max(price, Decimal("1")),
+            mrp=mrp,
+            in_stock=in_stock,
             url=f"{self.base_url}/search?q={quote_plus(base['name'])}",
             delivery_eta_min=base["delivery_eta_min"] + self.rng.randint(-1, 3),
         )

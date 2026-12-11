@@ -8,6 +8,7 @@ Two "worlds" share one database:
 `products` is shared: a marketplace product can also have external platform prices.
 Money is always Numeric(10, 2), never float.
 """
+
 import enum
 from datetime import datetime, timezone
 from decimal import Decimal
@@ -305,9 +306,7 @@ class ProductMatch(Base):
     """
 
     __tablename__ = "product_matches"
-    __table_args__ = (
-        UniqueConstraint("platform_id", "platform_product_name", name="uq_match_platform_listing"),
-    )
+    __table_args__ = (UniqueConstraint("platform_id", "platform_product_name", name="uq_match_platform_listing"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     platform_id: Mapped[int] = mapped_column(ForeignKey("platforms.id"))

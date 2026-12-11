@@ -34,19 +34,43 @@ export default function LoginPage() {
     <AuthCard title="Log in to PriceBasket">
       <form onSubmit={onSubmit} className="space-y-4">
         <Field label="Email">
-          <input type="email" required autoComplete="email" className={inputClass} value={form.email}
-            onChange={(e) => setForm({ ...form, email: e.target.value })} />
+          <input
+            type="email"
+            required
+            autoComplete="email"
+            className={inputClass}
+            value={form.email}
+            onChange={(e) => setForm({ ...form, email: e.target.value })}
+          />
         </Field>
         <Field label="Password">
-          <input type="password" required autoComplete="current-password" className={inputClass} value={form.password}
-            onChange={(e) => setForm({ ...form, password: e.target.value })} />
+          <input
+            type="password"
+            required
+            autoComplete="current-password"
+            className={inputClass}
+            value={form.password}
+            onChange={(e) => setForm({ ...form, password: e.target.value })}
+          />
         </Field>
-        {error && <p className="text-sm text-red-600" role="alert">{error}</p>}
-        <button disabled={busy} className={`${buttonClass} w-full`}>{busy ? 'Logging in...' : 'Log in'}</button>
+        {error && (
+          <p className="text-sm text-red-600" role="alert">
+            {error}
+          </p>
+        )}
+        <button disabled={busy} className={`${buttonClass} w-full`}>
+          {busy ? 'Logging in...' : 'Log in'}
+        </button>
       </form>
       <p className="mt-4 text-center text-sm text-gray-600">
-        New here? <Link to="/register" className="text-green-700 hover:underline">Create an account</Link> ·{' '}
-        <Link to="/sell" className="text-green-700 hover:underline">Become a seller</Link>
+        New here?{' '}
+        <Link to="/register" className="text-green-700 hover:underline">
+          Create an account
+        </Link>{' '}
+        ·{' '}
+        <Link to="/sell" className="text-green-700 hover:underline">
+          Become a seller
+        </Link>
       </p>
     </AuthCard>
   )

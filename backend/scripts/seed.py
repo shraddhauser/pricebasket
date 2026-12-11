@@ -6,6 +6,7 @@ the first platform prices from data/mock_prices.json, and one demo order.
 
 Run from the backend/ folder:  python -m scripts.seed
 """
+
 import json
 import re
 import sys
@@ -49,12 +50,27 @@ USERS = [
 ]
 
 VENDORS = [
-    {"user": "sharma", "store_name": "Sharma Kirana Store", "phone": "9000000001",
-     "status": VendorStatus.approved, "commission_rate": Decimal("10.00")},
-    {"user": "freshfarm", "store_name": "FreshFarm Dairy", "phone": "9000000002",
-     "status": VendorStatus.approved, "commission_rate": Decimal("8.00")},
-    {"user": "greenvalley", "store_name": "Green Valley Organics", "phone": "9000000003",
-     "status": VendorStatus.pending, "commission_rate": Decimal("10.00")},
+    {
+        "user": "sharma",
+        "store_name": "Sharma Kirana Store",
+        "phone": "9000000001",
+        "status": VendorStatus.approved,
+        "commission_rate": Decimal("10.00"),
+    },
+    {
+        "user": "freshfarm",
+        "store_name": "FreshFarm Dairy",
+        "phone": "9000000002",
+        "status": VendorStatus.approved,
+        "commission_rate": Decimal("8.00"),
+    },
+    {
+        "user": "greenvalley",
+        "store_name": "Green Valley Organics",
+        "phone": "9000000003",
+        "status": VendorStatus.pending,
+        "commission_rate": Decimal("10.00"),
+    },
 ]
 
 # key, name, brand, qty, unit, category, vendor store (None = catalogue-only), price, mrp, stock
@@ -64,21 +80,76 @@ PRODUCTS = [
     ("amul-paneer-200g", "Amul Paneer 200g", "Amul", 200, "g", "Dairy", "FreshFarm Dairy", 94, 100, 25),
     ("freshfarm-dahi-500g", "FreshFarm Fresh Dahi 500g", "FreshFarm", 500, "g", "Dairy", "FreshFarm Dairy", 40, 45, 30),
     ("tata-salt-1kg", "Tata Salt 1kg", "Tata", 1, "kg", "Staples", "Sharma Kirana Store", 27, 30, 80),
-    ("aashirvaad-atta-5kg", "Aashirvaad Atta 5kg", "Aashirvaad", 5, "kg", "Staples", "Sharma Kirana Store", 260, 312, 30),
+    (
+        "aashirvaad-atta-5kg",
+        "Aashirvaad Atta 5kg",
+        "Aashirvaad",
+        5,
+        "kg",
+        "Staples",
+        "Sharma Kirana Store",
+        260,
+        312,
+        30,
+    ),
     ("fortune-oil-1l", "Fortune Oil 1L", "Fortune", 1, "l", "Oils & Ghee", "Sharma Kirana Store", 146, 175, 35),
     ("maggi-70g", "Maggi 70g", "Maggi", 70, "g", "Snacks & Instant Food", "Sharma Kirana Store", 14, 15, 200),
-    ("india-gate-basmati-1kg", "India Gate Basmati Rice 1kg", "India Gate", 1, "kg", "Staples", "Sharma Kirana Store", 180, 210, 20),
-    ("lays-classic-salted-52g", "Lays Classic Salted 52g", "Lays", 52, "g", "Snacks & Instant Food", "Sharma Kirana Store", 20, 20, 3),
+    (
+        "india-gate-basmati-1kg",
+        "India Gate Basmati Rice 1kg",
+        "India Gate",
+        1,
+        "kg",
+        "Staples",
+        "Sharma Kirana Store",
+        180,
+        210,
+        20,
+    ),
+    (
+        "lays-classic-salted-52g",
+        "Lays Classic Salted 52g",
+        "Lays",
+        52,
+        "g",
+        "Snacks & Instant Food",
+        "Sharma Kirana Store",
+        20,
+        20,
+        3,
+    ),
     ("madhur-sugar-1kg", "Madhur Sugar 1kg", "Madhur", 1, "kg", "Staples", "Sharma Kirana Store", 56, 65, 60),
     # Catalogue-only products (no vendor): exist only for price comparison
     ("amul-milk-1l", "Amul Milk 1L", "Amul", 1, "l", "Dairy", None, None, None, None),
     ("amul-ghee-1l", "Amul Ghee 1L", "Amul", 1, "l", "Oils & Ghee", None, None, None, None),
     ("mother-dairy-curd-400g", "Mother Dairy Curd 400g", "Mother Dairy", 400, "g", "Dairy", None, None, None, None),
-    ("tata-sampann-toor-dal-1kg", "Tata Sampann Toor Dal 1kg", "Tata Sampann", 1, "kg", "Staples", None, None, None, None),
+    (
+        "tata-sampann-toor-dal-1kg",
+        "Tata Sampann Toor Dal 1kg",
+        "Tata Sampann",
+        1,
+        "kg",
+        "Staples",
+        None,
+        None,
+        None,
+        None,
+    ),
     ("fortune-besan-500g", "Fortune Besan 500g", "Fortune", 500, "g", "Staples", None, None, None, None),
     ("saffola-gold-oil-1l", "Saffola Gold Oil 1L", "Saffola", 1, "l", "Oils & Ghee", None, None, None, None),
     ("parle-g-800g", "Parle-G Biscuits 800g", "Parle", 800, "g", "Snacks & Instant Food", None, None, None, None),
-    ("haldirams-aloo-bhujia-200g", "Haldirams Aloo Bhujia 200g", "Haldirams", 200, "g", "Snacks & Instant Food", None, None, None, None),
+    (
+        "haldirams-aloo-bhujia-200g",
+        "Haldirams Aloo Bhujia 200g",
+        "Haldirams",
+        200,
+        "g",
+        "Snacks & Instant Food",
+        None,
+        None,
+        None,
+        None,
+    ),
 ]
 
 
@@ -98,7 +169,9 @@ def seed_users(db: Session, passwords: dict[str, str]) -> dict[str, User]:
         user = db.scalar(select(User).where(User.email == spec["email"]))
         if user is None:
             password = passwords["admin" if spec["role"] == UserRole.admin else spec["role"].value]
-            user = User(name=spec["name"], email=spec["email"], role=spec["role"], password_hash=hash_password(password))
+            user = User(
+                name=spec["name"], email=spec["email"], role=spec["role"], password_hash=hash_password(password)
+            )
             db.add(user)
             db.flush()
         users[spec["key"]] = user
@@ -110,8 +183,13 @@ def seed_vendors(db: Session, users: dict[str, User]) -> dict[str, Vendor]:
     for spec in VENDORS:
         vendor = db.scalar(select(Vendor).where(Vendor.store_name == spec["store_name"]))
         if vendor is None:
-            vendor = Vendor(user_id=users[spec["user"]].id, store_name=spec["store_name"], phone=spec["phone"],
-                            status=spec["status"], commission_rate=spec["commission_rate"])
+            vendor = Vendor(
+                user_id=users[spec["user"]].id,
+                store_name=spec["store_name"],
+                phone=spec["phone"],
+                status=spec["status"],
+                commission_rate=spec["commission_rate"],
+            )
             db.add(vendor)
             db.flush()
         vendors[spec["store_name"]] = vendor
@@ -139,9 +217,14 @@ def seed_products(db: Session, categories, vendors) -> dict[str, Product]:
         )
         if product is None:
             product = Product(
-                name=name, brand=brand, quantity_value=Decimal(qty), quantity_unit=QuantityUnit(unit),
-                category_id=categories[cat].id, vendor_id=vendor.id if vendor else None,
-                description=f"{name} from {brand}.", image_url=f"/images/{key}.svg",
+                name=name,
+                brand=brand,
+                quantity_value=Decimal(qty),
+                quantity_unit=QuantityUnit(unit),
+                category_id=categories[cat].id,
+                vendor_id=vendor.id if vendor else None,
+                description=f"{name} from {brand}.",
+                image_url=f"/images/{key}.svg",
                 price=Decimal(price) if price is not None else None,
                 mrp=Decimal(mrp) if mrp is not None else None,
             )
@@ -158,8 +241,12 @@ def seed_platforms(db: Session, mock: dict) -> dict[str, Platform]:
     for spec in mock["platforms"]:
         platform = db.scalar(select(Platform).where(Platform.slug == spec["slug"]))
         if platform is None:
-            platform = Platform(name=spec["name"], slug=spec["slug"], base_url=spec["base_url"],
-                                delivery_fee=Decimal(str(spec["delivery_fee"])))
+            platform = Platform(
+                name=spec["name"],
+                slug=spec["slug"],
+                base_url=spec["base_url"],
+                delivery_fee=Decimal(str(spec["delivery_fee"])),
+            )
             db.add(platform)
             db.flush()
         platforms[spec["slug"]] = platform
@@ -177,12 +264,20 @@ def seed_prices(db: Session, mock: dict, products, platforms, pincode: str) -> i
             continue
         for slug, listing in item["listings"].items():
             price, mrp = Decimal(str(listing["price"])), Decimal(str(listing["mrp"]))
-            db.add(ProductPrice(
-                product_id=product.id, platform_id=platforms[slug].id,
-                platform_product_name=listing["name"], platform_product_url=None,
-                price=price, mrp=mrp, discount_pct=discount_pct(price, mrp),
-                in_stock=listing["in_stock"], delivery_eta_min=listing["delivery_eta_min"], pincode=pincode,
-            ))
+            db.add(
+                ProductPrice(
+                    product_id=product.id,
+                    platform_id=platforms[slug].id,
+                    platform_product_name=listing["name"],
+                    platform_product_url=None,
+                    price=price,
+                    mrp=mrp,
+                    discount_pct=discount_pct(price, mrp),
+                    in_stock=listing["in_stock"],
+                    delivery_eta_min=listing["delivery_eta_min"],
+                    pincode=pincode,
+                )
+            )
             created += 1
     return created
 
@@ -193,9 +288,11 @@ def seed_demo_order(db: Session, users, products) -> int:
     if db.scalar(select(Order.id).where(Order.customer_id == customer.id).limit(1)):
         return 0
     body = CheckoutIn(
-        items=[CartItemIn(product_id=products["amul-milk-500ml"].id, quantity=2),
-               CartItemIn(product_id=products["maggi-70g"].id, quantity=4),
-               CartItemIn(product_id=products["tata-salt-1kg"].id, quantity=1)],
+        items=[
+            CartItemIn(product_id=products["amul-milk-500ml"].id, quantity=2),
+            CartItemIn(product_id=products["maggi-70g"].id, quantity=4),
+            CartItemIn(product_id=products["tata-salt-1kg"].id, quantity=1),
+        ],
         shipping_address="Flat 4B, Green Park Society, Kanpur, UP 208012",
         payment_method=PaymentMethod.mock_upi,
     )
@@ -229,8 +326,10 @@ def main() -> None:
         prices = seed_prices(db, mock, products, platforms, get_settings().scrape_pincode)
         db.commit()
         orders = seed_demo_order(db, users, products)
-    print(f"Seed complete: {len(users)} users, {len(vendors)} vendors, {len(categories)} categories, "
-          f"{len(products)} products, {len(platforms)} platforms, {prices} new price rows, {orders} new demo order.")
+    print(
+        f"Seed complete: {len(users)} users, {len(vendors)} vendors, {len(categories)} categories, "
+        f"{len(products)} products, {len(platforms)} platforms, {prices} new price rows, {orders} new demo order."
+    )
 
 
 if __name__ == "__main__":

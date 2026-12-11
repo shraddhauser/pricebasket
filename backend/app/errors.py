@@ -4,6 +4,7 @@ Every error leaves the API in the same JSON shape:
     {"detail": "human readable message", "code": "SHORT_CODE"}
 Stack traces are logged on the server, never sent to the user.
 """
+
 import logging
 
 from fastapi import FastAPI, Request
@@ -49,8 +50,16 @@ class TooManyRequests(AppError):
     status_code, code = 429, "TOO_MANY_REQUESTS"
 
 
-HTTP_CODES = {400: "BAD_REQUEST", 401: "UNAUTHORIZED", 403: "FORBIDDEN", 404: "NOT_FOUND",
-              405: "METHOD_NOT_ALLOWED", 409: "CONFLICT", 422: "VALIDATION_ERROR", 429: "TOO_MANY_REQUESTS"}
+HTTP_CODES = {
+    400: "BAD_REQUEST",
+    401: "UNAUTHORIZED",
+    403: "FORBIDDEN",
+    404: "NOT_FOUND",
+    405: "METHOD_NOT_ALLOWED",
+    409: "CONFLICT",
+    422: "VALIDATION_ERROR",
+    429: "TOO_MANY_REQUESTS",
+}
 
 
 def _error(status: int, detail: str, code: str, headers: dict | None = None) -> JSONResponse:

@@ -1,4 +1,5 @@
 """Price comparison tests: lowest price rules, ties, staleness, filters, pipeline and refresh."""
+
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 
@@ -26,17 +27,26 @@ def make_catalogue_product(db, name, brand, qty, unit, category="Dairy"):
         cat = Category(name=category, slug=category.lower().replace(" ", "-"))
         db.add(cat)
         db.flush()
-    product = Product(name=name, brand=brand, quantity_value=Decimal(qty), quantity_unit=QuantityUnit(unit),
-                      category_id=cat.id)
+    product = Product(
+        name=name, brand=brand, quantity_value=Decimal(qty), quantity_unit=QuantityUnit(unit), category_id=cat.id
+    )
     db.add(product)
     db.commit()
     return product
 
 
 def add_price(db, product, platform, price, in_stock=True, age_minutes=0, mrp=None):
-    db.add(ProductPrice(product_id=product.id, platform_id=platform.id, platform_product_name=product.name,
-                        price=Decimal(str(price)), mrp=Decimal(str(mrp or price)), in_stock=in_stock,
-                        scraped_at=datetime.now(timezone.utc) - timedelta(minutes=age_minutes)))
+    db.add(
+        ProductPrice(
+            product_id=product.id,
+            platform_id=platform.id,
+            platform_product_name=product.name,
+            price=Decimal(str(price)),
+            mrp=Decimal(str(mrp or price)),
+            in_stock=in_stock,
+            scraped_at=datetime.now(timezone.utc) - timedelta(minutes=age_minutes),
+        )
+    )
     db.commit()
 
 
@@ -87,8 +97,17 @@ def test_latest_row_is_current_price_and_shape(client, db):
     assert (r["lowest_price"], r["lowest_platform"], r["savings_vs_highest"]) == (32.0, "Zepto", 2.0)
     zepto = r["prices"][0]
     assert zepto["platform"] == "Zepto" and zepto["price"] == 32.0 and zepto["mrp"] == 34.0
-    assert set(zepto) >= {"platform", "price", "mrp", "discount_pct", "in_stock", "delivery_eta_min",
-                          "scraped_at", "is_lowest", "is_stale"}
+    assert set(zepto) >= {
+        "platform",
+        "price",
+        "mrp",
+        "discount_pct",
+        "in_stock",
+        "delivery_eta_min",
+        "scraped_at",
+        "is_lowest",
+        "is_stale",
+    }
     history = client.get(f"/api/compare/products/{milk.id}/history").json()
     assert len({x["platform_slug"]: x for x in history}["zepto"]["points"]) == 2
 
@@ -131,7 +150,7 @@ class FakeAdapter:
 
 
 def test_pipeline_matches_remembers_and_isolates_failures(db):
-    p = make_platforms(db)
+    make_platforms(db)
     milk = make_catalogue_product(db, "Amul Milk 500ml", "Amul", 500, "ml")
     make_catalogue_product(db, "Saffola Gold Oil 1L", "Saffola", 1, "l", "Oils & Ghee")
     listings = [
@@ -158,7 +177,7 @@ def test_pipeline_matches_remembers_and_isolates_failures(db):
 
 
 def test_admin_refresh_and_review_fix(client, db, monkeypatch):
-    p = make_platforms(db)
+    make_platforms(db)
     saffola = make_catalogue_product(db, "Saffola Gold Oil 1L", "Saffola", 1, "l", "Oils & Ghee")
     adapters = [FakeAdapter("blinkit", [RawListing("Saffola Active Oil 1 L", Decimal(175), Decimal(199), True)])]
     monkeypatch.setattr("app.scraping.pipeline.build_adapters", lambda: adapters)
@@ -171,8 +190,9 @@ def test_admin_refresh_and_review_fix(client, db, monkeypatch):
 
     # admin says: this listing is a different product -> create it and point the match there
     other = make_catalogue_product(db, "Saffola Active Oil 1L", "Saffola", 1, "l", "Oils & Ghee")
-    fixed = client.patch(f"/api/admin/product-matches/{review[0]['id']}", headers=admin,
-                         json={"product_id": other.id}).json()
+    fixed = client.patch(
+        f"/api/admin/product-matches/{review[0]['id']}", headers=admin, json={"product_id": other.id}
+    ).json()
     assert fixed["method"] == "manual"
     client.post("/api/admin/prices/refresh", headers=admin)
     db.expire_all()

@@ -3,6 +3,7 @@
 Good enough for a single-server demo. In production this would live in Redis so
 that all server instances share the same counters.
 """
+
 import time
 from collections import defaultdict, deque
 

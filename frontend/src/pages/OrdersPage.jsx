@@ -11,7 +11,10 @@ export default function OrdersPage() {
 
   const load = () => {
     setError('')
-    api.get('/orders/me').then((r) => setOrders(r.data)).catch((e) => setError(errorMessage(e)))
+    api
+      .get('/orders/me')
+      .then((r) => setOrders(r.data))
+      .catch((e) => setError(errorMessage(e)))
   }
   useEffect(load, [])
 
@@ -20,7 +23,9 @@ export default function OrdersPage() {
   if (orders.length === 0) {
     return (
       <EmptyState title="No orders yet">
-        <Link to="/shop" className="text-green-700 hover:underline">Start shopping</Link>
+        <Link to="/shop" className="text-green-700 hover:underline">
+          Start shopping
+        </Link>
       </EmptyState>
     )
   }
@@ -45,7 +50,9 @@ export default function OrdersPage() {
               <li key={item.id} className="flex items-center gap-3 px-4 py-3 text-sm">
                 <img src={imageSrc(item.image_url)} alt="" className="h-12 w-10 object-contain" />
                 <div className="min-w-0 flex-1">
-                  <p className="font-medium">{item.quantity} × {item.product_name}</p>
+                  <p className="font-medium">
+                    {item.quantity} × {item.product_name}
+                  </p>
                   <p className="text-xs text-gray-500">Sold by {item.vendor_name}</p>
                 </div>
                 <span>{rupee(item.line_total)}</span>
@@ -55,7 +62,8 @@ export default function OrdersPage() {
           </ul>
           <footer className="border-t px-4 py-2 text-xs text-gray-500">
             Payment: {order.payment.method === 'cod' ? 'Cash on delivery' : 'Mock UPI'} · {label(order.payment.status)}
-            {order.payment.transaction_ref && ` · ref ${order.payment.transaction_ref}`} · Deliver to: {order.shipping_address}
+            {order.payment.transaction_ref && ` · ref ${order.payment.transaction_ref}`} · Deliver to:{' '}
+            {order.shipping_address}
           </footer>
         </article>
       ))}

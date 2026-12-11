@@ -10,6 +10,7 @@ techniques for real without touching any site that forbids scraping. Shows:
 
 Run from backend/:  python -m scripts.demo_bs4_pagination [max_pages]
 """
+
 import json
 import logging
 import sys
@@ -42,13 +43,15 @@ def parse_books_page(html: str, page_url: str) -> tuple[list[dict], str | None]:
         rating_tag = card.select_one("p.star-rating")
         rating_word = next((c for c in (rating_tag.get("class", []) if rating_tag else []) if c in RATING_WORDS), None)
         stock = card.select_one("p.availability")
-        books.append({
-            "title": link.get("title", link.get_text(strip=True)),
-            "price_gbp": float(to_decimal(price.get_text(strip=True).replace("£", "").replace("Â", "")) or 0),
-            "in_stock": bool(stock and "in stock" in stock.get_text(strip=True).lower()),
-            "rating": RATING_WORDS.get(rating_word),
-            "url": urljoin(page_url, link["href"]),
-        })
+        books.append(
+            {
+                "title": link.get("title", link.get_text(strip=True)),
+                "price_gbp": float(to_decimal(price.get_text(strip=True).replace("£", "").replace("Â", "")) or 0),
+                "in_stock": bool(stock and "in stock" in stock.get_text(strip=True).lower()),
+                "rating": RATING_WORDS.get(rating_word),
+                "url": urljoin(page_url, link["href"]),
+            }
+        )
     next_link = soup.select_one("li.next a")
     return books, urljoin(page_url, next_link["href"]) if next_link else None
 

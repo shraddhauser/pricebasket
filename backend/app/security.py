@@ -4,6 +4,7 @@ The token carries only the user id (`sub`) and `role`, signed with JWT_SECRET.
 Anyone can read a JWT, but changing it breaks the signature, so a customer
 cannot turn their token into an admin token.
 """
+
 from datetime import datetime, timedelta, timezone
 
 import jwt

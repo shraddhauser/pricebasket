@@ -1,4 +1,5 @@
 """Admin routes: vendors (approve/reject, commission), categories, products, orders, settlements, stats."""
+
 import re
 from decimal import Decimal
 
@@ -12,8 +13,8 @@ from app.errors import Conflict, NotFound
 from app.models import (
     Category,
     Commission,
-    Order,
     MatchMethod,
+    Order,
     Product,
     ProductMatch,
     SettlementStatus,
@@ -23,22 +24,22 @@ from app.models import (
     VendorStatus,
 )
 from app.schemas import (
-    MatchFixIn,
-    MatchReviewOut,
     AdminProductUpdate,
     AdminVendorOut,
     AdminVendorUpdate,
     CategoryIn,
     CategoryOut,
+    MatchFixIn,
+    MatchReviewOut,
     OrderOut,
     ProductOut,
     SettlementOut,
     StatsOut,
 )
-from app.serializers import order_out, product_out
 from app.scraping import pipeline
 from app.scraping.matcher import MATCH_THRESHOLD
 from app.scraping.scheduler import next_run_time
+from app.serializers import order_out, product_out
 from app.services.orders import settle_vendor
 from app.services.pricing import last_refreshed_at
 
@@ -50,9 +51,18 @@ router = APIRouter(prefix="/api/admin", tags=["admin"], dependencies=[Depends(re
 
 def _vendor_out(db: Session, v: Vendor) -> dict:
     count = db.scalar(select(func.count(Product.id)).where(Product.vendor_id == v.id))
-    return {"id": v.id, "store_name": v.store_name, "gstin": v.gstin, "phone": v.phone, "status": v.status,
-            "commission_rate": v.commission_rate, "created_at": v.created_at, "owner_name": v.user.name,
-            "owner_email": v.user.email, "products_count": count}
+    return {
+        "id": v.id,
+        "store_name": v.store_name,
+        "gstin": v.gstin,
+        "phone": v.phone,
+        "status": v.status,
+        "commission_rate": v.commission_rate,
+        "created_at": v.created_at,
+        "owner_name": v.user.name,
+        "owner_email": v.user.email,
+        "products_count": count,
+    }
 
 
 @router.get("/vendors", response_model=list[AdminVendorOut])
@@ -136,9 +146,11 @@ def delete_category(category_id: int, db: Session = Depends(get_db)):
 
 
 @router.get("/products", response_model=list[ProductOut])
-def list_all_products(q: str | None = Query(None, max_length=100),
-                      marketplace_only: bool = Query(False, description="Hide catalogue-only products"),
-                      db: Session = Depends(get_db)):
+def list_all_products(
+    q: str | None = Query(None, max_length=100),
+    marketplace_only: bool = Query(False, description="Hide catalogue-only products"),
+    db: Session = Depends(get_db),
+):
     query = select(Product).order_by(Product.id)
     if q:
         query = query.where(or_(Product.name.ilike(f"%{q}%"), Product.brand.ilike(f"%{q}%")))
@@ -177,13 +189,17 @@ def list_settlements(db: Session = Depends(get_db)):
         settled = [r for r in rows if r.settlement_status == SettlementStatus.settled]
         if not rows:
             continue
-        result.append({
-            "vendor_id": vendor.id, "store_name": vendor.store_name, "pending_orders": len(pending),
-            "pending_gross": sum((r.gross_amount for r in pending), Decimal(0)),
-            "pending_commission": sum((r.commission_amount for r in pending), Decimal(0)),
-            "pending_payout": sum((r.vendor_payout for r in pending), Decimal(0)),
-            "settled_payout": sum((r.vendor_payout for r in settled), Decimal(0)),
-        })
+        result.append(
+            {
+                "vendor_id": vendor.id,
+                "store_name": vendor.store_name,
+                "pending_orders": len(pending),
+                "pending_gross": sum((r.gross_amount for r in pending), Decimal(0)),
+                "pending_commission": sum((r.commission_amount for r in pending), Decimal(0)),
+                "pending_payout": sum((r.vendor_payout for r in pending), Decimal(0)),
+                "settled_payout": sum((r.vendor_payout for r in settled), Decimal(0)),
+            }
+        )
     return result
 
 
@@ -203,8 +219,7 @@ def stats(db: Session = Depends(get_db)):
         "users": count(select(User.id)),
         "vendors_approved": count(select(Vendor.id).where(Vendor.status == VendorStatus.approved)),
         "vendors_pending": count(select(Vendor.id).where(Vendor.status == VendorStatus.pending)),
-        "products_active": count(select(Product.id).where(Product.is_active.is_(True),
-                                                          Product.vendor_id.is_not(None))),
+        "products_active": count(select(Product.id).where(Product.is_active.is_(True), Product.vendor_id.is_not(None))),
         "orders": count(select(Order.id)),
         "gross_sales": db.scalar(select(func.coalesce(func.sum(Commission.gross_amount), 0))),
         "commission_earned": db.scalar(select(func.coalesce(func.sum(Commission.commission_amount), 0))),
@@ -225,20 +240,39 @@ def refresh_prices_now():
 
 @router.get("/prices/status")
 def price_status(db: Session = Depends(get_db)):
-    review_count = db.scalar(select(func.count(ProductMatch.id)).where(
-        ProductMatch.method != MatchMethod.manual, ProductMatch.match_score < MATCH_THRESHOLD))
-    return {"last_run": pipeline.LAST_RUN, "last_refreshed_at": last_refreshed_at(db),
-            "next_run_at": next_run_time(), "needs_review": review_count}
+    review_count = db.scalar(
+        select(func.count(ProductMatch.id)).where(
+            ProductMatch.method != MatchMethod.manual, ProductMatch.match_score < MATCH_THRESHOLD
+        )
+    )
+    return {
+        "last_run": pipeline.LAST_RUN,
+        "last_refreshed_at": last_refreshed_at(db),
+        "next_run_at": next_run_time(),
+        "needs_review": review_count,
+    }
 
 
 @router.get("/prices/review", response_model=list[MatchReviewOut])
 def matches_needing_review(db: Session = Depends(get_db)):
     """Listings the matcher was unsure about (score 70-84): their prices are not shown until confirmed."""
-    rows = db.scalars(select(ProductMatch).where(ProductMatch.method != MatchMethod.manual,
-                                                 ProductMatch.match_score < MATCH_THRESHOLD)).all()
-    return [{"id": m.id, "platform": m.platform.name, "platform_product_name": m.platform_product_name,
-             "match_score": m.match_score, "method": m.method.value, "product_id": m.product_id,
-             "product_name": m.product.name} for m in rows]
+    rows = db.scalars(
+        select(ProductMatch).where(
+            ProductMatch.method != MatchMethod.manual, ProductMatch.match_score < MATCH_THRESHOLD
+        )
+    ).all()
+    return [
+        {
+            "id": m.id,
+            "platform": m.platform.name,
+            "platform_product_name": m.platform_product_name,
+            "match_score": m.match_score,
+            "method": m.method.value,
+            "product_id": m.product_id,
+            "product_name": m.product.name,
+        }
+        for m in rows
+    ]
 
 
 @router.patch("/product-matches/{match_id}", response_model=MatchReviewOut)
@@ -251,6 +285,12 @@ def fix_match(match_id: int, body: MatchFixIn, db: Session = Depends(get_db)):
         raise NotFound("Product not found", "PRODUCT_NOT_FOUND")
     match.product_id, match.method = body.product_id, MatchMethod.manual
     db.commit()
-    return {"id": match.id, "platform": match.platform.name, "platform_product_name": match.platform_product_name,
-            "match_score": match.match_score, "method": match.method.value, "product_id": match.product_id,
-            "product_name": match.product.name}
+    return {
+        "id": match.id,
+        "platform": match.platform.name,
+        "platform_product_name": match.platform_product_name,
+        "match_score": match.match_score,
+        "method": match.method.value,
+        "product_id": match.product_id,
+        "product_name": match.product.name,
+    }

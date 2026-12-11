@@ -3,6 +3,7 @@
 Ownership is always part of the query (WHERE vendor_id = current vendor), so another
 vendor's product or order item returns 404, never someone else's data.
 """
+
 from decimal import Decimal
 
 from fastapi import APIRouter, Depends, Response
@@ -46,8 +47,7 @@ def my_products(vendor: Vendor = Depends(get_approved_vendor), db: Session = Dep
 
 
 @router.post("/products", response_model=ProductOut, status_code=201)
-def create_product(body: VendorProductIn, vendor: Vendor = Depends(get_approved_vendor),
-                   db: Session = Depends(get_db)):
+def create_product(body: VendorProductIn, vendor: Vendor = Depends(get_approved_vendor), db: Session = Depends(get_db)):
     _check_category(db, body.category_id)
     data = body.model_dump(exclude={"stock", "low_stock_threshold"})
     product = Product(**data, vendor_id=vendor.id)
@@ -59,8 +59,12 @@ def create_product(body: VendorProductIn, vendor: Vendor = Depends(get_approved_
 
 
 @router.put("/products/{product_id}", response_model=ProductOut)
-def update_product(product_id: int, body: VendorProductUpdate, vendor: Vendor = Depends(get_approved_vendor),
-                   db: Session = Depends(get_db)):
+def update_product(
+    product_id: int,
+    body: VendorProductUpdate,
+    vendor: Vendor = Depends(get_approved_vendor),
+    db: Session = Depends(get_db),
+):
     product = _own_product(db, vendor, product_id)
     changes = body.model_dump(exclude_unset=True)
     if "category_id" in changes:
@@ -102,14 +106,16 @@ def delete_product(product_id: int, vendor: Vendor = Depends(get_approved_vendor
 @router.get("/orders", response_model=list[VendorOrderItemOut])
 def my_order_items(vendor: Vendor = Depends(get_vendor_any_status), db: Session = Depends(get_db)):
     """Only the order items that belong to this vendor (the vendor's part of each split order)."""
-    items = db.scalars(select(OrderItem).where(OrderItem.vendor_id == vendor.id)
-                       .order_by(OrderItem.order_id.desc(), OrderItem.id)).all()
+    items = db.scalars(
+        select(OrderItem).where(OrderItem.vendor_id == vendor.id).order_by(OrderItem.order_id.desc(), OrderItem.id)
+    ).all()
     return [vendor_order_item_out(i) for i in items]
 
 
 @router.patch("/order-items/{item_id}/status", response_model=VendorOrderItemOut)
-def change_item_status(item_id: int, body: ItemStatusIn, vendor: Vendor = Depends(get_approved_vendor),
-                       db: Session = Depends(get_db)):
+def change_item_status(
+    item_id: int, body: ItemStatusIn, vendor: Vendor = Depends(get_approved_vendor), db: Session = Depends(get_db)
+):
     return vendor_order_item_out(update_item_status(db, vendor, item_id, body.status))
 
 
@@ -123,8 +129,10 @@ def my_earnings(vendor: Vendor = Depends(get_vendor_any_status), db: Session = D
 
     orders_count = db.scalar(select(func.count(Commission.id)).where(Commission.vendor_id == vendor.id))
     return {
-        "store_name": vendor.store_name, "commission_rate": vendor.commission_rate,
-        "gross": total(Commission.gross_amount), "commission": total(Commission.commission_amount),
+        "store_name": vendor.store_name,
+        "commission_rate": vendor.commission_rate,
+        "gross": total(Commission.gross_amount),
+        "commission": total(Commission.commission_amount),
         "payout": total(Commission.vendor_payout),
         "settled": total(Commission.vendor_payout, SettlementStatus.settled),
         "pending": total(Commission.vendor_payout, SettlementStatus.pending),

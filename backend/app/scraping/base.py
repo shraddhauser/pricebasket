@@ -10,6 +10,7 @@ Reliability rules implemented here:
 - timeouts / 5xx: retry with exponential backoff (3 tries, via tenacity)
 - 403 / CAPTCHA: NO retry. Raise BlockedError and stop. We never try to bypass protection.
 """
+
 import logging
 import random
 import time
@@ -228,7 +229,8 @@ class PlaywrightJsonAdapter(BaseAdapter):
         with sync_playwright() as p:
             browser = p.chromium.launch(headless=True)
             context = browser.new_context(
-                user_agent=USER_AGENT, locale="en-IN",
+                user_agent=USER_AGENT,
+                locale="en-IN",
                 geolocation={"latitude": self.location[0], "longitude": self.location[1]},
                 permissions=["geolocation"],
             )

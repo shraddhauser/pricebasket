@@ -9,6 +9,7 @@ For every enabled adapter:
 - Listings scoring < 70 become new catalogue-only products.
 - A summary is logged, e.g. "Blinkit: 18 ok, 0 failed, 1 needs review".
 """
+
 import logging
 import re
 import threading
@@ -102,19 +103,35 @@ def create_catalogue_product(db: Session, listing: RawListing, category_name: st
     if unit in ("g", "ml") and value >= 1000 and value % 1000 == 0:
         value, unit = value / 1000, {"g": "kg", "ml": "l"}[unit]
     name = re.sub(r"\s*\(([^)]*)\)", r" \1", listing.name).strip()
-    product = Product(name=name, brand=listing.name.split()[0], quantity_value=Decimal(value),
-                      quantity_unit=QuantityUnit(unit), category_id=category.id, vendor_id=None,
-                      description="Added automatically by the price pipeline.", image_url=listing.image_url)
+    product = Product(
+        name=name,
+        brand=listing.name.split()[0],
+        quantity_value=Decimal(value),
+        quantity_unit=QuantityUnit(unit),
+        category_id=category.id,
+        vendor_id=None,
+        description="Added automatically by the price pipeline.",
+        image_url=listing.image_url,
+    )
     db.add(product)
     db.flush()
     return product
 
 
-def resolve_product(db: Session, platform: Platform, listing: RawListing, category: str,
-                    candidates: list[Candidate], summary: PlatformSummary) -> int | None:
+def resolve_product(
+    db: Session,
+    platform: Platform,
+    listing: RawListing,
+    category: str,
+    candidates: list[Candidate],
+    summary: PlatformSummary,
+) -> int | None:
     """Return the product id for a listing, using the remembered match when there is one."""
-    remembered = db.scalar(select(ProductMatch).where(ProductMatch.platform_id == platform.id,
-                                                      ProductMatch.platform_product_name == listing.name))
+    remembered = db.scalar(
+        select(ProductMatch).where(
+            ProductMatch.platform_id == platform.id, ProductMatch.platform_product_name == listing.name
+        )
+    )
     if remembered is not None:
         if remembered.method == MatchMethod.manual or remembered.match_score >= MATCH_THRESHOLD:
             return remembered.product_id
@@ -129,16 +146,24 @@ def resolve_product(db: Session, platform: Platform, listing: RawListing, catego
             logger.warning("[%s] could not create product for %r", platform.slug, listing.name)
             return None
         summary.new_products += 1
-        candidates.append(Candidate(product.id, product.name, product.brand, product.quantity_value,
-                                    product.quantity_unit.value))
+        candidates.append(
+            Candidate(product.id, product.name, product.brand, product.quantity_value, product.quantity_unit.value)
+        )
         product_id, score, method = product.id, Decimal(100), MatchMethod.exact
     else:
         product_id, score = result.product_id, Decimal(str(result.score))
         exact = normalise(listing.name) == normalise(db.get(Product, product_id).name)
         method = MatchMethod.exact if exact else MatchMethod.fuzzy
 
-    db.add(ProductMatch(platform_id=platform.id, platform_product_name=listing.name, product_id=product_id,
-                        match_score=score, method=method))
+    db.add(
+        ProductMatch(
+            platform_id=platform.id,
+            platform_product_name=listing.name,
+            product_id=product_id,
+            match_score=score,
+            method=method,
+        )
+    )
     if result.decision == "review":
         summary.needs_review += 1
         logger.info("[%s] needs review (%.1f): %r", platform.slug, result.score, listing.name)
@@ -162,12 +187,21 @@ def refresh_platform(db: Session, adapter: BaseAdapter, pincode: str, now: datet
         product_id = resolve_product(db, platform, listing, category, candidates, summary)
         if product_id is None:
             continue
-        db.add(ProductPrice(
-            product_id=product_id, platform_id=platform.id, platform_product_name=listing.name,
-            platform_product_url=listing.url, price=listing.price, mrp=listing.mrp,
-            discount_pct=discount_pct(listing.price, listing.mrp), in_stock=listing.in_stock,
-            delivery_eta_min=listing.delivery_eta_min, pincode=pincode, scraped_at=now,
-        ))
+        db.add(
+            ProductPrice(
+                product_id=product_id,
+                platform_id=platform.id,
+                platform_product_name=listing.name,
+                platform_product_url=listing.url,
+                price=listing.price,
+                mrp=listing.mrp,
+                discount_pct=discount_pct(listing.price, listing.mrp),
+                in_stock=listing.in_stock,
+                delivery_eta_min=listing.delivery_eta_min,
+                pincode=pincode,
+                scraped_at=now,
+            )
+        )
         summary.ok += 1
     return summary
 
@@ -192,9 +226,15 @@ def run_pipeline(adapters: list[BaseAdapter] | None = None) -> dict:
                     db.rollback()
                     logger.exception("[%s] refresh failed", adapter.platform_slug)
                     summary = PlatformSummary(platform=adapter.platform_slug, error=str(exc)[:200])
-            logger.info("%s: %d ok, %d failed, %d needs review, %d new%s", summary.platform, summary.ok,
-                        summary.failed, summary.needs_review, summary.new_products,
-                        f" (error: {summary.error})" if summary.error else "")
+            logger.info(
+                "%s: %d ok, %d failed, %d needs review, %d new%s",
+                summary.platform,
+                summary.ok,
+                summary.failed,
+                summary.needs_review,
+                summary.new_products,
+                f" (error: {summary.error})" if summary.error else "",
+            )
             run.platforms.append(summary)
         run.finished_at = datetime.now(timezone.utc).isoformat()
         LAST_RUN = asdict(run)
