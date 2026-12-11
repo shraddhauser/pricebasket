@@ -10,11 +10,18 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.deps import get_approved_vendor
+from app.deps import get_approved_vendor, get_vendor_any_status
 from app.errors import BadRequest, NotFound
 from app.models import Category, Inventory, OrderItem, Product, Vendor
-from app.schemas import ProductOut, VendorProductIn, VendorProductUpdate
-from app.serializers import product_out
+from app.schemas import (
+    ItemStatusIn,
+    ProductOut,
+    VendorOrderItemOut,
+    VendorProductIn,
+    VendorProductUpdate,
+)
+from app.serializers import product_out, vendor_order_item_out
+from app.services.orders import update_item_status
 
 router = APIRouter(prefix="/api/vendor", tags=["vendor"])
 
@@ -89,3 +96,17 @@ def delete_product(product_id: int, vendor: Vendor = Depends(get_approved_vendor
         db.delete(product)
     db.commit()
     return Response(status_code=204)
+
+
+@router.get("/orders", response_model=list[VendorOrderItemOut])
+def my_order_items(vendor: Vendor = Depends(get_vendor_any_status), db: Session = Depends(get_db)):
+    """Only the order items that belong to this vendor (the vendor's part of each split order)."""
+    items = db.scalars(select(OrderItem).where(OrderItem.vendor_id == vendor.id)
+                       .order_by(OrderItem.order_id.desc(), OrderItem.id)).all()
+    return [vendor_order_item_out(i) for i in items]
+
+
+@router.patch("/order-items/{item_id}/status", response_model=VendorOrderItemOut)
+def change_item_status(item_id: int, body: ItemStatusIn, vendor: Vendor = Depends(get_approved_vendor),
+                       db: Session = Depends(get_db)):
+    return vendor_order_item_out(update_item_status(db, vendor, item_id, body.status))
