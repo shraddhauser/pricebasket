@@ -3,6 +3,7 @@ import Navbar from './components/Navbar'
 import { AuthProvider } from './context/AuthContext'
 import { CartProvider } from './context/CartContext'
 import { ToastProvider } from './context/ToastContext'
+import ComparePage from './pages/ComparePage'
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
 
@@ -37,7 +38,7 @@ export default function App() {
           <CartProvider>
             <Routes>
               <Route element={<Layout />}>
-                <Route path="/" element={<NotFound />} />
+                <Route path="/" element={<ComparePage />} />
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/register" element={<RegisterPage />} />
                 <Route path="*" element={<NotFound />} />
