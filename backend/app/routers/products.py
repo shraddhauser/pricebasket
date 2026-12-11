@@ -12,6 +12,7 @@ from app.errors import NotFound
 from app.models import Category, Product, Vendor, VendorStatus
 from app.schemas import CategoryOut, ProductDetailOut, ProductPage
 from app.serializers import product_out
+from app.services.pricing import external_prices_for
 
 router = APIRouter(prefix="/api", tags=["products"])
 
@@ -69,7 +70,7 @@ def product_detail(product_id: int, db: Session = Depends(get_db)):
         raise NotFound("Product not found", "PRODUCT_NOT_FOUND")
     if product.vendor is not None and product.vendor.status != VendorStatus.approved:
         raise NotFound("Product not found", "PRODUCT_NOT_FOUND")
-    return {**product_out(product), "external_prices": []}
+    return {**product_out(product), "external_prices": external_prices_for(db, product.id)}
 
 
 @router.get("/categories", response_model=list[CategoryOut])

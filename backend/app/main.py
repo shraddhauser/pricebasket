@@ -8,7 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.config import get_settings
 from app.database import create_tables
 from app.errors import register_error_handlers
-from app.routers import admin, auth, cart_orders, products, vendor
+from app.routers import admin, auth, cart_orders, compare, products, vendor
 from app.scraping.scheduler import start_scheduler, stop_scheduler
 
 
@@ -39,7 +39,7 @@ def create_app() -> FastAPI:
     )
 
     register_error_handlers(app)
-    for module in (auth, products, cart_orders, vendor, admin):
+    for module in (auth, products, cart_orders, vendor, admin, compare):
         app.include_router(module.router)
 
     @app.get("/api/health", tags=["health"])

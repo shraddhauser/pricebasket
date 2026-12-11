@@ -13,7 +13,9 @@ from app.models import (
     Category,
     Commission,
     Order,
+    MatchMethod,
     Product,
+    ProductMatch,
     SettlementStatus,
     User,
     UserRole,
@@ -21,6 +23,8 @@ from app.models import (
     VendorStatus,
 )
 from app.schemas import (
+    MatchFixIn,
+    MatchReviewOut,
     AdminProductUpdate,
     AdminVendorOut,
     AdminVendorUpdate,
@@ -32,7 +36,11 @@ from app.schemas import (
     StatsOut,
 )
 from app.serializers import order_out, product_out
+from app.scraping import pipeline
+from app.scraping.matcher import MATCH_THRESHOLD
+from app.scraping.scheduler import next_run_time
 from app.services.orders import settle_vendor
+from app.services.pricing import last_refreshed_at
 
 router = APIRouter(prefix="/api/admin", tags=["admin"], dependencies=[Depends(require_role(UserRole.admin))])
 
@@ -201,3 +209,48 @@ def stats(db: Session = Depends(get_db)):
         "gross_sales": db.scalar(select(func.coalesce(func.sum(Commission.gross_amount), 0))),
         "commission_earned": db.scalar(select(func.coalesce(func.sum(Commission.commission_amount), 0))),
     }
+
+
+# ---------- Price data ----------
+
+
+@router.post("/prices/refresh")
+def refresh_prices_now():
+    """Run the price pipeline right now (same job the scheduler runs)."""
+    try:
+        return pipeline.run_pipeline()
+    except pipeline.PipelineBusy as exc:
+        raise Conflict(str(exc), "REFRESH_RUNNING")
+
+
+@router.get("/prices/status")
+def price_status(db: Session = Depends(get_db)):
+    review_count = db.scalar(select(func.count(ProductMatch.id)).where(
+        ProductMatch.method != MatchMethod.manual, ProductMatch.match_score < MATCH_THRESHOLD))
+    return {"last_run": pipeline.LAST_RUN, "last_refreshed_at": last_refreshed_at(db),
+            "next_run_at": next_run_time(), "needs_review": review_count}
+
+
+@router.get("/prices/review", response_model=list[MatchReviewOut])
+def matches_needing_review(db: Session = Depends(get_db)):
+    """Listings the matcher was unsure about (score 70-84): their prices are not shown until confirmed."""
+    rows = db.scalars(select(ProductMatch).where(ProductMatch.method != MatchMethod.manual,
+                                                 ProductMatch.match_score < MATCH_THRESHOLD)).all()
+    return [{"id": m.id, "platform": m.platform.name, "platform_product_name": m.platform_product_name,
+             "match_score": m.match_score, "method": m.method.value, "product_id": m.product_id,
+             "product_name": m.product.name} for m in rows]
+
+
+@router.patch("/product-matches/{match_id}", response_model=MatchReviewOut)
+def fix_match(match_id: int, body: MatchFixIn, db: Session = Depends(get_db)):
+    """Confirm or correct a match. It becomes 'manual' and is trusted from the next refresh on."""
+    match = db.get(ProductMatch, match_id)
+    if match is None:
+        raise NotFound("Match not found", "MATCH_NOT_FOUND")
+    if db.get(Product, body.product_id) is None:
+        raise NotFound("Product not found", "PRODUCT_NOT_FOUND")
+    match.product_id, match.method = body.product_id, MatchMethod.manual
+    db.commit()
+    return {"id": match.id, "platform": match.platform.name, "platform_product_name": match.platform_product_name,
+            "match_score": match.match_score, "method": match.method.value, "product_id": match.product_id,
+            "product_name": match.product.name}

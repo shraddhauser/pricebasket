@@ -1,0 +1,143 @@
+"""Price comparison logic: latest price per platform, cheapest badge, staleness, filters and sorting.
+
+Rules:
+- lowest = cheapest IN-STOCK price; out-of-stock prices never win.
+- ties: every platform with the lowest price gets the badge.
+- a price older than 2 refresh intervals is flagged is_stale ("may be outdated").
+- platform filter hides other platforms' rows; sorting uses lowest_price.
+"""
+from datetime import datetime, timedelta, timezone
+from decimal import Decimal
+
+from sqlalchemy import func, or_, select
+from sqlalchemy.orm import Session
+
+from app.config import get_settings
+from app.models import Category, Platform, Product, ProductPrice
+
+
+def as_utc(moment: datetime) -> datetime:
+    """SQLite returns naive datetimes; everything we store is UTC."""
+    return moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
+
+
+def stale_after() -> timedelta:
+    return timedelta(minutes=2 * get_settings().refresh_interval_minutes)
+
+
+def latest_price_rows(db: Session, product_ids: list[int]) -> dict[int, list[ProductPrice]]:
+    """For each product, the newest ProductPrice row of every active platform."""
+    if not product_ids:
+        return {}
+    newest = (select(ProductPrice.product_id, ProductPrice.platform_id,
+                     func.max(ProductPrice.scraped_at).label("latest"))
+              .where(ProductPrice.product_id.in_(product_ids))
+              .group_by(ProductPrice.product_id, ProductPrice.platform_id).subquery())
+    rows = db.scalars(
+        select(ProductPrice)
+        .join(newest, (ProductPrice.product_id == newest.c.product_id)
+              & (ProductPrice.platform_id == newest.c.platform_id)
+              & (ProductPrice.scraped_at == newest.c.latest))
+        .join(Platform).where(Platform.is_active.is_(True))
+    ).all()
+    grouped: dict[int, dict[int, ProductPrice]] = {}
+    for row in rows:  # if two rows share the same timestamp keep the newest id
+        current = grouped.setdefault(row.product_id, {}).get(row.platform_id)
+        if current is None or row.id > current.id:
+            grouped[row.product_id][row.platform_id] = row
+    return {pid: list(by_platform.values()) for pid, by_platform in grouped.items()}
+
+
+def price_entries(rows: list[ProductPrice], now: datetime | None = None) -> list[dict]:
+    """Turn price rows into response entries with is_lowest / is_stale flags, cheapest first."""
+    now = now or datetime.now(timezone.utc)
+    in_stock_prices = [r.price for r in rows if r.in_stock]
+    lowest = min(in_stock_prices) if in_stock_prices else None
+    entries = [{
+        "platform": r.platform.name, "platform_slug": r.platform.slug,
+        "platform_product_name": r.platform_product_name, "platform_product_url": r.platform_product_url,
+        "price": r.price, "mrp": r.mrp,
+        "discount_pct": r.discount_pct.quantize(Decimal("0.1")) if r.discount_pct is not None else None,
+        "in_stock": r.in_stock, "delivery_eta_min": r.delivery_eta_min, "delivery_fee": r.platform.delivery_fee,
+        "scraped_at": as_utc(r.scraped_at),
+        "is_lowest": r.in_stock and lowest is not None and r.price == lowest,
+        "is_stale": now - as_utc(r.scraped_at) > stale_after(),
+    } for r in rows]
+    # in-stock first, then cheapest
+    return sorted(entries, key=lambda e: (not e["in_stock"], e["price"], e["platform"]))
+
+
+def summarise(product: Product, entries: list[dict]) -> dict:
+    in_stock = [e["price"] for e in entries if e["in_stock"]]
+    lowest = min(in_stock) if in_stock else None
+    winners = [e["platform"] for e in entries if e["is_lowest"]]
+    return {
+        "product_id": product.id, "name": product.name, "brand": product.brand,
+        "quantity": f"{product.quantity_value.normalize():f} {product.quantity_unit.value}",
+        "category": product.category.name, "image_url": product.image_url,
+        "sold_in_marketplace": product.vendor_id is not None,
+        "lowest_price": lowest, "lowest_platform": ", ".join(winners) if winners else None,
+        "savings_vs_highest": (max(in_stock) - lowest) if in_stock else None,
+        "prices": entries,
+    }
+
+
+def search(db: Session, q: str | None, platforms: list[str] | None = None, in_stock: bool = False,
+           min_price: Decimal | None = None, max_price: Decimal | None = None, sort: str = "relevance") -> list[dict]:
+    query = (select(Product).join(Category)
+             .where(Product.is_active.is_(True), Product.id.in_(select(ProductPrice.product_id))))
+    if q and q.strip():
+        like = f"%{q.strip()}%"
+        query = query.where(or_(Product.name.ilike(like), Product.brand.ilike(like), Category.name.ilike(like)))
+    products = db.scalars(query.order_by(Product.name)).all()
+    rows_by_product = latest_price_rows(db, [p.id for p in products])
+
+    results = []
+    for product in products:
+        rows = rows_by_product.get(product.id, [])
+        if platforms:
+            rows = [r for r in rows if r.platform.slug in platforms]
+        if in_stock:
+            rows = [r for r in rows if r.in_stock]
+        if not rows:
+            continue
+        result = summarise(product, price_entries(rows))
+        lowest = result["lowest_price"]
+        if (min_price is not None or max_price is not None) and lowest is None:
+            continue
+        if min_price is not None and lowest < min_price:
+            continue
+        if max_price is not None and lowest > max_price:
+            continue
+        results.append(result)
+
+    if sort in ("price_asc", "price_desc"):
+        priced = [r for r in results if r["lowest_price"] is not None]
+        unpriced = [r for r in results if r["lowest_price"] is None]  # all out of stock: always last
+        priced.sort(key=lambda r: r["lowest_price"], reverse=sort == "price_desc")
+        results = priced + unpriced
+    elif sort == "savings":
+        results.sort(key=lambda r: r["savings_vs_highest"] or 0, reverse=True)
+    return results
+
+
+def external_prices_for(db: Session, product_id: int) -> list[dict]:
+    return price_entries(latest_price_rows(db, [product_id]).get(product_id, []))
+
+
+def price_history(db: Session, product_id: int, days: int = 7) -> list[dict]:
+    since = datetime.now(timezone.utc) - timedelta(days=days)
+    rows = db.scalars(select(ProductPrice).where(ProductPrice.product_id == product_id,
+                                                 ProductPrice.scraped_at >= since)
+                      .order_by(ProductPrice.scraped_at)).all()
+    series: dict[str, dict] = {}
+    for r in rows:
+        entry = series.setdefault(r.platform.slug, {"platform": r.platform.name, "platform_slug": r.platform.slug,
+                                                    "points": []})
+        entry["points"].append({"scraped_at": as_utc(r.scraped_at), "price": r.price, "in_stock": r.in_stock})
+    return list(series.values())
+
+
+def last_refreshed_at(db: Session) -> datetime | None:
+    latest = db.scalar(select(func.max(ProductPrice.scraped_at)))
+    return as_utc(latest) if latest else None

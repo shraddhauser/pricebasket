@@ -127,11 +127,13 @@ class ExternalPriceOut(BaseModel):
     platform: str
     platform_slug: str
     platform_product_name: str
+    platform_product_url: str | None = None
     price: Money
     mrp: Money | None
     discount_pct: Money | None
     in_stock: bool
     delivery_eta_min: int | None
+    delivery_fee: Money
     scraped_at: datetime
     is_lowest: bool
     is_stale: bool
@@ -318,3 +320,61 @@ class StatsOut(BaseModel):
     orders: int
     gross_sales: Money
     commission_earned: Money
+
+
+# ---------- Price comparison ----------
+
+
+class CompareResult(BaseModel):
+    product_id: int
+    name: str
+    brand: str
+    quantity: str
+    category: str
+    image_url: str | None
+    sold_in_marketplace: bool
+    lowest_price: Money | None
+    lowest_platform: str | None
+    savings_vs_highest: Money | None
+    prices: list[ExternalPriceOut]
+
+
+class CompareResponse(BaseModel):
+    query: str
+    count: int
+    refresh_interval_minutes: int
+    last_refreshed_at: datetime | None
+    results: list[CompareResult]
+
+
+class PlatformOut(ORMModel):
+    id: int
+    name: str
+    slug: str
+    delivery_fee: Money
+
+
+class HistoryPoint(BaseModel):
+    scraped_at: datetime
+    price: Money
+    in_stock: bool
+
+
+class HistorySeries(BaseModel):
+    platform: str
+    platform_slug: str
+    points: list[HistoryPoint]
+
+
+class MatchReviewOut(BaseModel):
+    id: int
+    platform: str
+    platform_product_name: str
+    match_score: Money
+    method: str
+    product_id: int
+    product_name: str
+
+
+class MatchFixIn(BaseModel):
+    product_id: int
